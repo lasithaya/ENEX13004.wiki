@@ -7,6 +7,8 @@ At the log-in screen, click in the password input box, enter `rosindustrial` for
 
 ![](https://github.com/lasithaya/ENEX13004/blob/main/_static/ubuntu_desktop.png)
 
+![alt](https://github.com/lasithaya/ENEX13004/blob/main/source/_static/ubuntu_desktop.png)
+
 There are several things you will notice on the desktop:
 
 ![](../../_static/ubuntu_desktop_details.png)
