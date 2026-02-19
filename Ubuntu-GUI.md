@@ -5,7 +5,7 @@
 ## Task 1: Familiarize Yourself with the Ubuntu Desktop
 At the log-in screen, click in the password input box, enter `rosindustrial` for the password, and hit enter. The screen should look like the image below when you log in:
 
-[![](https://github.com/lasithaya/ENEX13004/blob/main/)/_static/ubuntu_desktop.png)
+[![](https://github.com/lasithaya/ENEX13004/blob/main/_static/ubuntu_desktop.png)
 
 There are several things you will notice on the desktop:
 
