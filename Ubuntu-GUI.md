@@ -1,50 +1,143 @@
-# Navigating the Ubuntu GUI
-> In this exercise, we will familiarize ourselves with the graphical user interface (GUI) of the Ubuntu operating system.
+# 🖥️ Ubuntu 24.04 Desktop GUI Overview
 
+This page introduces the **Graphical User Interface (GUI)** of Ubuntu 24.04.  
+It explains the main components of the desktop layout and how to navigate them.
 
-## Task 1: Familiarize Yourself with the Ubuntu Desktop
-At the log-in screen, click in the password input box, enter `rosindustrial` for the password, and hit enter. The screen should look like the image below when you log in:
+---
 
+## 1️⃣ Top Panel (System Bar)
 
-![alt](https://github.com/lasithaya/ENEX13004/blob/main/source/_static/ubuntu_desktop.png)
+Located at the top of the screen.
 
-There are several things you will notice on the desktop:
+### Left Side
+- **Activities** button  
+  - Opens the overview mode  
+  - Allows searching for applications  
+  - Displays open windows  
 
-![](https://github.com/lasithaya/ENEX13004/blob/main/source/_static/ubuntu_desktop_details.png)
+### Center
+- **Date and Time display**
 
-1. The gear icon on the top right of the screen brings up a menu which allows the user to log out, shut down the computer, access system settings, etc...
-2. The bar on the left side shows running and "favorite" applications, connected thumb drives, etc.
-3. The top icon is used to access all applications and files. We will look at this in more detail later.
- 1. The next icons are either applications which are currently running or have been "pinned" (again, more on pinning later)
- 3. Any removable drives, like thumb drives, are found after the application icons.
- 4. If the launcher bar gets "too full", clicking and dragging up/down allows you to see the applications that are hidden.
- 5. To reorganize the icons on the launcher, click and hold the icon until it "pops out", then move it to the desired location.
+### Right Side
+- Network settings  
+- Sound controls  
+- Power options (Restart, Shutdown, Log out)  
+- Access to system settings  
 
-## Task 2: Open and Inspect an Application
-Click on the filing-cabinet icon in the launcher. A window should show up, and your desktop should look like something below:
+---
 
-![](https://github.com/lasithaya/ENEX13004/blob/main/source/_static/ubuntu_folder_browser.png)
+## 2️⃣ Left Dock (Application Launcher)
 
-Things to notice:
+The vertical panel on the left side of the screen.
 
-1. The close, minimize, and maximize buttons typically found on the right-hand side of the window title bar are found on the left-hand side.
-2. The menu for windows are found on the menu bar at the top of the screen, much in the same way Macs do. The menus, however, only show up when you hover the mouse over the menu bar.
-3. Notice that there are menu highlights of the folder icon. The dots on the left show how many windows of this application are open. Clicking on these icons when the applications are open does one of two things:
- * If there is only one window open, this window gets focus.
- * If more than one are open, clicking a second time causes all of the windows to show up in the foreground, so that you can choose which window to go to (see below):
+### Purpose
+Provides quick access to frequently used applications.
 
-![](https://github.com/lasithaya/ENEX13004/blob/main/source/_static/ubuntu_inspect.png)
+### Features
+- Click to open applications  
+- Right-click for additional options  
+- Drag to rearrange icons  
+- Running applications display an indicator dot  
 
-## Task 3: Start an Application & Pin it to the Launcher Bar
-Click on the launcher button (top left) and type gedit in the search box. The "Text Editor" application (this is actually gedit) should show up (see below):
+### Common Applications
+- Firefox (Web Browser)  
+- Files (File Manager)  
+- Ubuntu Software  
+- Help  
+- Terminal  
+- Trash  
 
-![](https://github.com/lasithaya/ENEX13004/blob/main/source/_static/ubuntu_start_application.png)
+---
 
-Click on the application. The text editor window should show up on the screen, and the text editor icon should show up on the launcher bar on the left-hand side (see below):
+## 3️⃣ Desktop Workspace
 
-![](https://github.com/lasithaya/ENEX13004/blob/main/source/_static/ubuntu_application_pin.png)
+The main working area of the screen.
 
-1. Right-click on the text editor launch icon, and select "Lock to Launcher".
-2. Close the gedit window. The launcher icon should remain after the window closes.
-3. Click on the gedit launcher icon. You should see a new gedit window appear.
+### Used For
+- Displaying files and folders  
+- Opening and managing application windows  
+- Organizing your workspace  
 
+You can:
+- Drag files  
+- Create folders  
+- Arrange windows  
+
+---
+
+## 4️⃣ File Manager (Files Application)
+
+The default file browser in Ubuntu.
+
+### Capabilities
+- Browse directories  
+- Create, rename, and delete files  
+- Copy and move files  
+- Access external drives  
+
+### Main Sidebar Sections
+- Home  
+- Desktop  
+- Documents  
+- Downloads  
+- Trash  
+- Other Locations  
+
+---
+
+## 5️⃣ Window Controls
+
+Each application window includes:
+
+- **Close**
+- **Minimize**
+- **Maximize / Restore**
+
+### Window Management
+- Drag windows to move them  
+- Resize from edges or corners  
+- Snap windows to screen edges  
+- Switch between windows using overview mode  
+
+---
+
+## 6️⃣ Activities Overview
+
+Accessed by:
+- Clicking **Activities** (top-left)
+- Pressing the **Super (Windows) key**
+
+### Functions
+- View all open applications  
+- Search for installed programs  
+- Switch workspaces  
+- Launch applications quickly  
+
+---
+
+## 7️⃣ System Settings
+
+Accessible from the top-right system menu.
+
+### Allows You To:
+- Change wallpaper  
+- Adjust display resolution  
+- Configure network  
+- Manage users  
+- Modify appearance (light/dark mode)  
+
+---
+
+## Summary of GUI Components
+
+The Ubuntu 24.04 desktop consists of:
+
+- Top Panel (System Bar)  
+- Left Dock (Launcher)  
+- Desktop Workspace  
+- File Manager  
+- Window Controls  
+- Activities Overview  
+- System Settings  
+
+These components work together to provide a user-friendly graphical environment for interacting with the Linux operating system.
