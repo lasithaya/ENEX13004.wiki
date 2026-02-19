@@ -1,9 +1,11 @@
+
 # 🖥️ Ubuntu 24.04 Desktop GUI Overview
 
 This page introduces the **Graphical User Interface (GUI)** of Ubuntu 24.04.  
 It explains the main components of the desktop layout and how to navigate them.
 
 ---
+![Ubuntu GUI](https://github.com/lasithaya/ENEX13004/blob/main/source/_static/ubuntu%20gui.png)
 
 ## 1️⃣ Top Panel (System Bar)
 
