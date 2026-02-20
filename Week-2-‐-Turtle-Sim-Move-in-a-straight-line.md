@@ -1,28 +1,25 @@
-# turtlesim Tutorial (ROS 2)
-# Moving in a Straight Line (Without Using a Class)
+# 🐢 ROS 2 Turtlesim Tutorial  
+# Moving in a Straight Line (Class-Based Version)
 
 ---
 
 ## 📌 Overview
 
-This tutorial demonstrates how to move the turtle in a straight line in **ROS 2** using a procedural (non-class-based) Python node.
+This tutorial demonstrates how to move the turtle in a straight line in **ROS 2** using a **class-based Python node**.
 
-Unlike many ROS 2 examples, this implementation:
-- Does NOT use a custom class
-- Uses global variables and standalone functions
-- Closely resembles the original ROS 1 tutorial structure
+This is the recommended and professional approach for ROS 2 development.
 
 ---
 
-## 🎯 Learning Objectives
+# 🎯 Learning Objectives
 
-After completing this tutorial, you will understand:
+After completing this tutorial, you will be able to:
 
-- How to create a publisher in ROS 2
-- How to subscribe to a topic
-- How to use timers
-- How to compute travelled distance
-- How to stop a robot using pose feedback
+- Create a class-based ROS 2 node
+- Implement publishers and subscribers
+- Use timers for control loops
+- Compute travelled distance using pose feedback
+- Understand and configure ROS 2 entry points
 
 ---
 
@@ -53,9 +50,9 @@ ros2 pkg create --build-type ament_python turtle_straight
 
 ---
 
-# 3️⃣ Create the Node (Procedural Version)
+# 3️⃣ Create the Node (Class-Based)
 
-Create:
+Create the file:
 
 ```
 ~/ros2_ws/src/turtle_straight/turtle_straight/move_straight.py
@@ -68,77 +65,85 @@ Paste the following code:
 
 import math
 import rclpy
+from rclpy.node import Node
 from geometry_msgs.msg import Twist
 from turtlesim.msg import Pose
 
-# Global variables
-start_x = None
-start_y = None
-current_pose = None
-speed = 1.0
-target_distance = 2.0
-publisher = None
 
+class MoveStraight(Node):
 
-def pose_callback(msg):
-    global start_x, start_y, current_pose
+    def __init__(self):
+        super().__init__('move_straight_node')
 
-    current_pose = msg
+        # Parameters
+        self.declare_parameter('speed', 1.0)
+        self.declare_parameter('distance', 2.0)
 
-    if start_x is None:
-        start_x = msg.x
-        start_y = msg.y
+        self.speed = float(self.get_parameter('speed').value)
+        self.target_distance = float(self.get_parameter('distance').value)
 
+        # Publisher
+        self.publisher_ = self.create_publisher(
+            Twist,
+            '/turtle1/cmd_vel',
+            10
+        )
 
-def move():
-    global current_pose, start_x, start_y
+        # Subscriber
+        self.subscription = self.create_subscription(
+            Pose,
+            '/turtle1/pose',
+            self.pose_callback,
+            10
+        )
 
-    if current_pose is None:
-        return
+        # State variables
+        self.start_x = None
+        self.start_y = None
+        self.current_pose = None
 
-    distance_moved = math.hypot(
-        current_pose.x - start_x,
-        current_pose.y - start_y
-    )
+        # Timer (20 Hz control loop)
+        self.timer = self.create_timer(0.05, self.move)
 
-    twist = Twist()
+        self.get_logger().info(
+            f"Speed: {self.speed}, Distance: {self.target_distance}"
+        )
 
-    if distance_moved < target_distance:
-        twist.linear.x = speed
-    else:
-        twist.linear.x = 0.0
-        publisher.publish(twist)
-        print("Target reached. Stopping.")
-        rclpy.shutdown()
-        return
+    def pose_callback(self, msg):
+        self.current_pose = msg
 
-    publisher.publish(twist)
+        if self.start_x is None:
+            self.start_x = msg.x
+            self.start_y = msg.y
+
+    def move(self):
+
+        if self.current_pose is None:
+            return
+
+        distance_moved = math.hypot(
+            self.current_pose.x - self.start_x,
+            self.current_pose.y - self.start_y
+        )
+
+        twist = Twist()
+
+        if distance_moved < self.target_distance:
+            twist.linear.x = self.speed
+        else:
+            twist.linear.x = 0.0
+            self.publisher_.publish(twist)
+            self.get_logger().info("Target reached. Stopping.")
+            rclpy.shutdown()
+            return
+
+        self.publisher_.publish(twist)
 
 
 def main(args=None):
-    global publisher
-
     rclpy.init(args=args)
-
-    node = rclpy.create_node('move_straight_node')
-
-    publisher = node.create_publisher(
-        Twist,
-        '/turtle1/cmd_vel',
-        10
-    )
-
-    node.create_subscription(
-        Pose,
-        '/turtle1/pose',
-        pose_callback,
-        10
-    )
-
-    node.create_timer(0.05, move)
-
+    node = MoveStraight()
     rclpy.spin(node)
-
     node.destroy_node()
 
 
@@ -154,7 +159,7 @@ chmod +x turtle_straight/turtle_straight/move_straight.py
 
 ---
 
-# 4️⃣ Update setup.py
+# 4️⃣ Update setup.py (Entry Point Configuration)
 
 Edit:
 
@@ -162,7 +167,7 @@ Edit:
 ~/ros2_ws/src/turtle_straight/setup.py
 ```
 
-Add:
+Add the entry point:
 
 ```python
 entry_points={
@@ -174,126 +179,148 @@ entry_points={
 
 ---
 
-# 5️⃣ Build and Run
-
-```bash
-cd ~/ros2_ws
-colcon build
-source install/setup.bash
-ros2 run turtle_straight move_straight
-```
-
----
-
 # 📖 Detailed Code Explanation
 
 ---
 
-## 1️⃣ Why No Class?
+## 1️⃣ Class-Based Node
 
-In ROS 2, most examples use a class that inherits from `Node`.  
-However, this example:
+```python
+class MoveStraight(Node):
+```
 
-- Uses `rclpy.create_node()` directly
-- Uses global variables
-- Mimics ROS 1 procedural style
+The node inherits from `Node`, giving access to:
 
-This helps beginners transition from ROS 1 to ROS 2.
+- Publishers
+- Subscribers
+- Timers
+- Parameters
+- Logging
+- ROS 2 infrastructure
+
+This is the recommended ROS 2 design pattern.
 
 ---
 
-## 2️⃣ Global Variables
+## 2️⃣ Parameters
 
 ```python
-start_x = None
-start_y = None
-current_pose = None
+self.declare_parameter('speed', 1.0)
+self.declare_parameter('distance', 2.0)
 ```
 
-These store:
+Parameters allow runtime configuration:
 
-- Initial position
-- Current position
-- Travel tracking
+```bash
+ros2 run turtle_straight move_straight --ros-args -p speed:=2.0 -p distance:=5.0
+```
 
 ---
 
-## 3️⃣ Subscriber Callback
+## 3️⃣ Publisher
 
 ```python
-def pose_callback(msg):
+self.publisher_ = self.create_publisher(Twist, '/turtle1/cmd_vel', 10)
 ```
 
-Runs whenever new pose data arrives.
+Publishes velocity commands.
 
-- Stores current position
-- Saves initial position only once
+Forward motion:
+
+```python
+twist.linear.x = speed
+```
 
 ---
 
-## 4️⃣ Timer-Based Control Loop
+## 4️⃣ Subscriber
 
 ```python
-node.create_timer(0.05, move)
+self.create_subscription(Pose, '/turtle1/pose', self.pose_callback, 10)
 ```
 
-- Executes `move()` every 0.05 seconds
-- Replaces ROS 1 `rospy.Rate()`
+Receives pose updates and tracks distance travelled.
 
 ---
 
-## 5️⃣ Distance Calculation
+## 5️⃣ Timer-Based Control Loop
 
 ```python
-distance_moved = math.hypot(
-    current_pose.x - start_x,
-    current_pose.y - start_y
-)
+self.timer = self.create_timer(0.05, self.move)
 ```
 
-Uses Euclidean distance:
+Runs at 20 Hz.
+
+This replaces ROS 1 `rospy.Rate()` loops.
+
+---
+
+## 6️⃣ Distance Calculation
+
+```python
+distance_moved = math.hypot(...)
+```
+
+Implements Euclidean distance:
 
 \[
 d = \sqrt{(x - x_0)^2 + (y - y_0)^2}
 \]
 
-This ensures accurate stopping.
+Ensures accurate stopping.
 
 ---
 
-## 6️⃣ Motion Logic
+# 🔑 What Is an Entry Point?
+
+An **entry point** connects a terminal command to a Python function.
+
+In `setup.py`:
 
 ```python
-if distance_moved < target_distance:
-    twist.linear.x = speed
-else:
-    twist.linear.x = 0.0
+'move_straight = turtle_straight.move_straight:main'
 ```
 
-- If target not reached → move forward
-- If reached → stop and shutdown
+This means:
+
+| Part | Meaning |
+|------|----------|
+| move_straight | Executable name used in terminal |
+| turtle_straight.move_straight | Python module (package.file) |
+| main | Function to execute |
+
+When you run:
+
+```bash
+ros2 run turtle_straight move_straight
+```
+
+ROS 2:
+
+1. Looks up the entry point
+2. Finds the `main()` function
+3. Executes it
+
+Without an entry point, `ros2 run` will not work.
 
 ---
 
-## 7️⃣ rclpy.spin()
+# 🏗 Why Entry Points Are Important
 
-```python
-rclpy.spin(node)
-```
-
-Keeps the node alive and processes callbacks.
+- Registers executables during `colcon build`
+- Makes Python scripts behave like ROS nodes
+- Allows clean deployment
+- Integrates with ROS 2 build system
 
 ---
 
-# 🔄 ROS 1 vs ROS 2 Comparison
+# 🔄 ROS 1 vs ROS 2 Execution
 
 | ROS 1 | ROS 2 |
 |--------|--------|
-| rospy.init_node() | rclpy.init() |
-| rospy.Publisher | node.create_publisher |
-| rospy.Subscriber | node.create_subscription |
-| rospy.Rate() | node.create_timer |
 | rosrun | ros2 run |
+| Executable file directly | Entry point in setup.py |
+| Catkin | ament + colcon |
 
 ---
 
@@ -302,17 +329,17 @@ Keeps the node alive and processes callbacks.
 The turtle:
 
 - Moves forward
-- Tracks travelled distance
+- Monitors pose
 - Stops exactly at target distance
 
 ---
 
 # 🚀 Suggested Extensions
 
-- Add parameter support
-- Add angular correction
+- Add angular alignment
 - Implement PID control
 - Add launch file
-- Convert to class-based version
+- Convert to Lifecycle Node
+- Integrate into multi-node system
 
 ---
