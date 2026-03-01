@@ -144,7 +144,7 @@ _You can use the  `-i` flag with `cp`, `mv`, and `rm` commands to prompt you whe
 
  
 ### Editing Text (and Other GUI Commands) ###
- 1. Install the gedit text editor using the command `sudo apt  install gedit`
+ 1. Install the gedit text editor using the command `sudo apt install gedit`.
     Enter the password when asked and press "Y" when asked for permission to continue.
  1. Type `gedit test.txt`.
     * You will notice that a new text editor window will open, and `test.txt` will be loaded.
