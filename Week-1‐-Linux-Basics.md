@@ -27,7 +27,7 @@
  1. This is called the prompt, where you enter commands. The prompt, by default, provides three pieces of information:
 
     1. ROSIndustrial is the login name of the user you are running as.
-    1. Ubuntu-24 is the host name of the computer.
+    1. Ubuntu-24 is the hostname of the computer.
     1. ~ is the directory in which the terminal is currently in. (More on this later).
 
  1. Close the terminal window by typing `exit` or clicking on the red 'x' in the window's titlebar.
@@ -35,9 +35,9 @@
 ## Navigating Directories and Listing Files
 
 ### Home Directory ###
-The directory in which you find yourself when you first login is called your home directory.You will be doing much of your work in your home directory and subdirectories that you'll be creating to organize your files.
+The directory in which you find yourself when you first log in is called your home directory. You will be doing much of your work in your home directory and subdirectories that you'll be creating to organize your files.
 
- 1. You can go in your home directory anytime using the following command ~.
+ 1. You can go to your home directory anytime using the following command ~.
 
   *`$cd ~`
      
@@ -45,21 +45,21 @@ The directory in which you find yourself when you first login is called your hom
 
   `$cd ~username`
      
- 1. To go in your last directory, you can use the following command −
+ 1. To go to your last directory, you can use the following command −
 
   `$cd ..`
 
 ### Absolute/Relative Pathnames ###
-Directories are arranged in a hierarchy with root (/) at the top. The position of any file within the hierarchy is described by its pathname.
+Directories are arranged in a hierarchy with the root (/) at the top. The position of any file within the hierarchy is described by its pathname.
 
-Elements of a pathname are separated by a /. A pathname is absolute, if it is described in relation to root, thus absolute pathnames always begin with a /.
+Elements of a pathname are separated by a /. A pathname is absolute if it is described in relation to the root, thus absolute pathnames always begin with a /.
 
-Following are some examples of absolute filenames.
+The following are some examples of absolute filenames.
 
   ``/etc/passwd
   /dev/rdsk/Os3``
 
-A pathname can also be relative to your current working directory. Relative pathnames never begin with /. Relative to user's home directory, some pathnames might look like this −
+A pathname can also be relative to your current working directory. Relative pathnames never begin with /. Relative to the user's home directory, some pathnames might look like this −
 
   ``chem/notes
   personal/res``
@@ -80,16 +80,16 @@ A pathname can also be relative to your current working directory. Relative path
     * The second-to-last field is the time the file was last modified.
     * If the file is a symbolic link, the link's target file is listed after the link's file name.
  1. Enter `ls -a` in the terminal.
-    * You will now see  additional files, that starts with ".". These are hidden files
+    * You will now see additional files that start with ".". These are hidden files
  1. Enter `ls -a -l` (or `ls -al`) in the command.
-    * You'll now see all  details of each file such as the creation date and etc.
+    * You'll now see all details of each file, such as the creation date and etc.
 
 ### `pwd` and `cd` Commands ###
  1. Enter `pwd` into the terminal.
-    * This will show you the full path of the directory you are working in.To determine where you are within the filesystem hierarchy at any time, enter the command pwd to print the current working directory
+    * This will show you the full path of the directory you are working in. To determine where you are within the filesystem hierarchy at any time, enter the command pwd to print the current working directory
  1. Enter `cd new` into the terminal.
     * The prompt should change to `ros-industrial@ros-i-melodic-vm:~/new$`.
-    * Typing `pwd` will show you the path to the current directory the directory `/home/ros-industrial/new`.
+    * Typing `pwd` will show you the path to the current directory, the directory `/home/ros-industrial/new`.
  1. Enter `cd ..` into the terminal to go back to the previous directory
     
  1. Enter `cd /bin`, followed by `ls`.
@@ -144,6 +144,9 @@ _You can use the  `-i` flag with `cp`, `mv`, and `rm` commands to prompt you whe
 
  
 ### Editing Text (and Other GUI Commands) ###
+ 1. Install the gedit text editor 
+    'sudo apt  install gedit.'
+    Enter the password when asked and press "Y" when asked for the permision to continue.
  1. Type `gedit test.txt`.
     * You will notice that a new text editor window will open, and `test.txt` will be loaded.
     * The terminal will not come back with a prompt until the window is closed.
