@@ -11,7 +11,7 @@
 
     * Right-clicking on the terminal and selecting the "New Window" or
     * Selecting "New Window" from the "File" menu ( Three lines at the top right corner) or
-    * Pressing the + button on the top left corner of the terminal window to open a new terminal in a new tab.
+    * Pressing the + button on the top left corner of the terminal window opens a new terminal in a new tab.
 
  1. Create a second terminal within the same window by pressing "Ctrl+Shift+T" while the terminal window is selected.
 
@@ -144,9 +144,8 @@ _You can use the  `-i` flag with `cp`, `mv`, and `rm` commands to prompt you whe
 
  
 ### Editing Text (and Other GUI Commands) ###
- 1. Install the gedit text editor 
-    'sudo apt  install gedit.'
-    Enter the password when asked and press "Y" when asked for the permision to continue.
+ 1. Install the gedit text editor using the command `sudo apt  install gedit`
+    Enter the password when asked and press "Y" when asked for permission to continue.
  1. Type `gedit test.txt`.
     * You will notice that a new text editor window will open, and `test.txt` will be loaded.
     * The terminal will not come back with a prompt until the window is closed.
