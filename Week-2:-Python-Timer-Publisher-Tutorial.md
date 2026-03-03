@@ -34,10 +34,6 @@ source /opt/ros/jazzy/setup.bash
 
 If you already have `~/ros2_ws`, you can reuse it.
 
-```bash
-mkdir -p ~/ros2_ws/src
-cd ~/ros2_ws
-```
 
 **Explanation**
 - `ros2_ws` is the workspace root
