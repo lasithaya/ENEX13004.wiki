@@ -10,16 +10,17 @@ All building and running is done in the **terminal**.
 ## Contents
 - [1. What is Colcon?](#1-what-is-colcon)
 - [2. Install VS Code (Ubuntu 24.04)](#2-install-vs-code-ubuntu-2404)
-- [3. Create a ROS 2 Workspace](#3-create-a-ros-2-workspace)
-- [4. Auto-source ROS 2 and the Workspace (Every Terminal)](#4-auto-source-ros-2-and-the-workspace-every-terminal)
-- [5. Open Workspace in VS Code](#5-open-workspace-in-vs-code)
-- [6. Create a Python Package (ament_python)](#6-create-a-python-package-ament_python)
-- [7. Create a Simple ROS 2 Node (Python)](#7-create-a-simple-ros-2-node-python)
-- [8. Code Explanation (Line-by-line Sections)](#8-code-explanation-line-by-line-sections)
-- [9. Register the Node as an Executable (setup.py)](#9-register-the-node-as-an-executable-setuppy)
-- [10. Build and Run](#10-build-and-run)
-- [11. Useful Colcon Commands](#11-useful-colcon-commands)
-- [12. VS Code Extensions for Python + ROS 2](#12-vs-code-extensions-for-python--ros-2)
+- [3. VS Code Extensions for Python + ROS 2](#12-vs-code-extensions-for-python--ros-2)
+- [4. Create a ROS 2 Workspace](#3-create-a-ros-2-workspace)
+- [5. Auto-source ROS 2 and the Workspace (Every Terminal)](#4-auto-source-ros-2-and-the-workspace-every-terminal)
+- [6. Open Workspace in VS Code](#5-open-workspace-in-vs-code)
+- [7. Create a Python Package (ament_python)](#6-create-a-python-package-ament_python)
+- [8. Create a Simple ROS 2 Node (Python)](#7-create-a-simple-ros-2-node-python)
+- [9. Code Explanation (Line-by-line Sections)](#8-code-explanation-line-by-line-sections)
+- [10. Register the Node as an Executable (setup.py)](#9-register-the-node-as-an-executable-setuppy)
+- [11. Build and Run](#10-build-and-run)
+- [12. Useful Colcon Commands](#11-useful-colcon-commands)
+
 
 ---
 
@@ -58,7 +59,35 @@ code --version
 
 ---
 
-# 3. Create a ROS 2 Workspace
+---
+
+# 3. VS Code Extensions for Python + ROS 2
+
+Install these VS Code extensions (Extensions panel in VS Code):
+
+## 12.1 Required for Python editing
+- **Python** (by Microsoft)  
+  **Why:** Syntax highlighting, linting, formatting, IntelliSense, and running Python scripts.
+- **Pylance** (by Microsoft)  
+  **Why:** Fast type checking and better IntelliSense for Python.
+
+## 12.2 Recommended for ROS 2 projects
+- **ROS** (ms-iot.vscode-ros)  
+  **Why:** ROS package helpers, launch file support, and ROS-focused tooling integration.
+
+## 12.3 Optional (useful later)
+- **C/C++** (by Microsoft)  
+  **Why:** Helpful if you add `ament_cmake` / C++ packages in the same workspace.
+
+**Note:** Extensions improve editing and navigation. Building is still done in terminal using `colcon build`.
+
+---
+
+## End
+You now have a working ROS 2 Python package built with Colcon, and a VS Code workflow suitable for teaching and GitHub Wiki documentation.
+
+
+# 4. Create a ROS 2 Workspace
 
 Create a workspace folder and `src` folder:
 
@@ -97,21 +126,12 @@ source install/setup.bash
 
 ---
 
-# 4. Auto-source ROS 2 and the Workspace (Every Terminal)
+# 5. Auto-source ROS 2 and the Workspace (Every Terminal)
 
 To avoid typing `source ...` every time, you can add sourcing commands to `~/.bashrc`.
 
-## 4.1 Add ROS 2 auto-source
 
-> Replace `jazzy` with your ROS 2 distro name if different.
-
-```bash
-echo "source /opt/ros/jazzy/setup.bash" >> ~/.bashrc
-```
-
-**Explanation:** Every new terminal will automatically load ROS 2 tools like `ros2` and `colcon`.
-
-## 4.2 Add workspace auto-source
+## 5.1 Add workspace auto-source
 
 ```bash
 echo "source ~/ros2_ws/install/setup.bash" >> ~/.bashrc
@@ -119,7 +139,7 @@ echo "source ~/ros2_ws/install/setup.bash" >> ~/.bashrc
 
 **Explanation:** Every new terminal will automatically load your workspace packages.
 
-## 4.3 Apply changes now
+## 5.2 Apply changes now
 
 ```bash
 source ~/.bashrc
@@ -131,7 +151,7 @@ source ~/.bashrc
 
 ---
 
-# 5. Open Workspace in VS Code
+# 6. Open Workspace in VS Code
 
 Open the workspace folder in VS Code:
 
@@ -146,7 +166,7 @@ code .
 
 ---
 
-# 6. Create a Python Package (ament_python)
+# 7. Create a Python Package (ament_python)
 
 Go to `src/` and create a Python package:
 
@@ -178,7 +198,7 @@ my_first_pkg/
 
 ---
 
-# 7. Create a Simple ROS 2 Node (Python)
+# 8. Create a Simple ROS 2 Node (Python)
 
 In VS Code, create the file:
 
@@ -213,7 +233,7 @@ if __name__ == '__main__':
 
 ---
 
-# 8. Code Explanation (Line-by-line Sections)
+# 9. Code Explanation (Line-by-line Sections)
 
 ## 8.1 Imports
 
@@ -271,7 +291,7 @@ Runs `main()` only when the file is executed directly.
 
 ---
 
-# 9. Register the Node as an Executable (setup.py)
+# 10. Register the Node as an Executable (setup.py)
 
 Open in VS Code:
 
@@ -299,7 +319,7 @@ ros2 run my_first_pkg simple_node
 
 ---
 
-# 10. Build and Run
+# 11. Build and Run
 
 Go back to workspace root and build:
 
@@ -333,7 +353,7 @@ Expected output:
 
 ---
 
-# 11. Useful Colcon Commands
+# 12. Useful Colcon Commands
 
 ## 11.1 Build only one package
 
@@ -370,27 +390,3 @@ colcon build --event-handlers console_direct+
 
 ---
 
-# 12. VS Code Extensions for Python + ROS 2
-
-Install these VS Code extensions (Extensions panel in VS Code):
-
-## 12.1 Required for Python editing
-- **Python** (by Microsoft)  
-  **Why:** Syntax highlighting, linting, formatting, IntelliSense, and running Python scripts.
-- **Pylance** (by Microsoft)  
-  **Why:** Fast type checking and better IntelliSense for Python.
-
-## 12.2 Recommended for ROS 2 projects
-- **ROS** (ms-iot.vscode-ros)  
-  **Why:** ROS package helpers, launch file support, and ROS-focused tooling integration.
-
-## 12.3 Optional (useful later)
-- **C/C++** (by Microsoft)  
-  **Why:** Helpful if you add `ament_cmake` / C++ packages in the same workspace.
-
-**Note:** Extensions improve editing and navigation. Building is still done in terminal using `colcon build`.
-
----
-
-## End
-You now have a working ROS 2 Python package built with Colcon, and a VS Code workflow suitable for teaching and GitHub Wiki documentation.
