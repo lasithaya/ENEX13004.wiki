@@ -31,7 +31,10 @@ All building and running is done in the **terminal**.
 - `install/` (installed environment)
 - `log/` (build logs)
 
-**Why it matters:** After building, you must **source** the workspace (`install/setup.bash`) so that `ros2 run` can find your packages.
+Install colcon
+```bash
+sudo apt install python3-colcon-common-extensions
+```
 
 Build command:
 
@@ -84,7 +87,7 @@ Install these VS Code extensions (Extensions panel in VS Code):
 ---
 
 ## End
-You now have a working ROS 2 Python package built with Colcon, and a VS Code workflow suitable for teaching and GitHub Wiki documentation.
+
 
 
 # 4. Create a ROS 2 Workspace
