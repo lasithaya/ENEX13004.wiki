@@ -22,13 +22,7 @@ A ROS 2 package containing a node called `talker_timer` that:
 - `colcon` installed
 - A ROS 2 workspace (we will create one if you do not have it)
 
-In a new terminal, source ROS 2 Jazzy:
 
-```bash
-source /opt/ros/jazzy/setup.bash
-```
-
----
 
 ## 1) Create (or reuse) a workspace
 
