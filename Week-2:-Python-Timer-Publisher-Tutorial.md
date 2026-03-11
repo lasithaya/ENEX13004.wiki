@@ -252,9 +252,9 @@ You should see repeated messages like:
 ## 9) Verify messages are being published (in a second terminal)
 
 Open a **second terminal** and source ROS 2 + your workspace:
+Doesn't require doing this if the .bashrc includes sourcing 
 
 ```bash
-source /opt/ros/jazzy/setup.bash
 source ~/ros2_ws/install/setup.bash
 ```
 
