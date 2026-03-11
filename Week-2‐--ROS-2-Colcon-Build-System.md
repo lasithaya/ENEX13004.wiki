@@ -64,6 +64,12 @@ code --version
 
 Install these VS Code extensions (Extensions panel in VS Code):
 
+To launch VS Code in a new terminal, type and run
+
+```bash
+code .
+```
+
 ## 12.1 Required for Python editing
 - **Python** (by Microsoft)  
   **Why:** Syntax highlighting, linting, formatting, IntelliSense, and running Python scripts.
