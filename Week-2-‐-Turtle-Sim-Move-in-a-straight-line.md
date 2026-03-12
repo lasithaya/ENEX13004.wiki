@@ -45,7 +45,7 @@ ros2 topic echo /turtle1/pose
 ```bash
 mkdir -p ~/ros2_ws/src
 cd ~/ros2_ws/src
-ros2 pkg create --build-type ament_python turtle_straight
+ros2 pkg create --build-type ament_python turtle_straight --dependencies rclpy geometry_msgs turtlesim.msg math
 ```
 
 ---
@@ -61,7 +61,6 @@ Create the file:
 Paste the following code:
 
 ```python
-#!/usr/bin/env python3
 
 import math
 import rclpy
