@@ -32,16 +32,8 @@ A ROS 2 node called `listener` that:
 - Your earlier **timer publisher** is available (publishing to `/chatter`)
 - A ROS 2 workspace at `~/ros2_ws`
 
-Optional (for visualization): `rqt_graph` installed.
 
-### Install rqt_graph (optional)
 
-```bash
-sudo apt update
-sudo apt install ros-jazzy-rqt-graph
-```
-
----
 
 ## 1) Choose where to add the subscriber
 
@@ -65,10 +57,10 @@ This tutorial uses **Option A** (same package) because it keeps publisher + subs
 Inside your existing package, create:
 
 ```
-~/ros2_ws/src/<YOUR_PKG_NAME>/<YOUR_PKG_NAME>/listener.py
+~/ros2_ws/src/timer_pub_pkg/timer_pub_pkg/listener.py
 ```
 
-Replace `<YOUR_PKG_NAME>` with the package name from the earlier tutorial (example: `timer_pub_pkg`).
+
 
 Paste this code:
 
@@ -151,7 +143,7 @@ def listener_callback(self, msg):
 Open your package `setup.py`:
 
 ```
-~/ros2_ws/src/<YOUR_PKG_NAME>/setup.py
+~/ros2_ws/src/timer_pub_pkg/setup.py
 ```
 
 In `entry_points`, add **one new line** for the subscriber:
@@ -161,17 +153,17 @@ entry_points={
     'console_scripts': [
         # Keep your existing publisher entry point here
         # Example:
-        # 'talker_timer = <YOUR_PKG_NAME>.talker_timer:main',
+        'talker_timer = timer_pub_pkg.talker_timer:main',
 
         # Add the subscriber entry point:
-        'listener = <YOUR_PKG_NAME>.listener:main',
+        'listener = timer_pub_pkg.listener:main',
     ],
 },
 ```
 
 ### Important
 - Do **not** delete your existing publisher entry point.
-- Replace `<YOUR_PKG_NAME>` with your actual package name.
+
 
 ---
 
@@ -196,13 +188,13 @@ colcon build --symlink-install
 Example (your command may differ depending on package/node name):
 
 ```bash
-ros2 run <YOUR_PKG_NAME> <PUBLISHER_EXECUTABLE>
+ros2 run timer_pub_pkg talker_timer
 ```
 
 ### Terminal 2: Run the subscriber
 
 ```bash
-ros2 run <YOUR_PKG_NAME> listener
+ros2 run timer_pub_pkg listener
 ```
 
 You should see output like:
