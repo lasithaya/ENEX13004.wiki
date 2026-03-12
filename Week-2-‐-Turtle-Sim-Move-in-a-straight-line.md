@@ -28,7 +28,7 @@ After completing this tutorial, you will be able to:
 Open Terminal 1:
 
 ```bash
-source /opt/ros/<your_distro>/setup.bash
+
 ros2 run turtlesim turtlesim_node
 ```
 
@@ -43,7 +43,7 @@ ros2 topic echo /turtle1/pose
 # 2️⃣ Create a ROS 2 Python Package
 
 ```bash
-mkdir -p ~/ros2_ws/src
+
 cd ~/ros2_ws/src
 ros2 pkg create --build-type ament_python turtle_straight --dependencies rclpy geometry_msgs turtlesim.msg math
 ```
@@ -150,13 +150,7 @@ if __name__ == '__main__':
     main()
 ```
 
-Make executable:
 
-```bash
-chmod +x turtle_straight/turtle_straight/move_straight.py
-```
-
----
 
 # 4️⃣ Update setup.py (Entry Point Configuration)
 
