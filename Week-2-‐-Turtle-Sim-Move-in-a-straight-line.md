@@ -172,6 +172,20 @@ entry_points={
 
 ---
 
+# Run the node
+
+- Build the package
+- Run turtle sim node
+- Run the move_straight node
+
+```
+ros2 run turtle_straight move_straight --ros-args -p speed:=2.0 -p distance:=5.0
+```
+
+
+
+
+
 # 📖 Detailed Code Explanation
 
 ---
