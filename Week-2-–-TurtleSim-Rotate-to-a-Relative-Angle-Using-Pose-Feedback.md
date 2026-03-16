@@ -305,3 +305,309 @@ This example uses a **feedback loop**:
 3. Publish angular velocity to `/turtle1/cmd_vel`
 4. Stop when the error becomes small
 
+---
+
+# Code Explanation
+
+This section explains the important parts of the program.
+
+## 1. Import Required Libraries
+
+```python
+import rclpy
+from rclpy.node import Node
+from geometry_msgs.msg import Twist
+from turtlesim.msg import Pose
+import math
+```
+
+**Explanation**
+
+- `rclpy` – Python client library for ROS 2
+- `Node` – Base class used to create ROS 2 nodes
+- `Twist` – Message type used to control robot velocity
+- `Pose` – Message that contains turtle position and orientation
+- `math` – Used for angle calculations
+
+---
+
+## 2. Create the ROS 2 Node
+
+```python
+class RotateRelative(Node):
+```
+
+This defines a ROS 2 node class called **RotateRelative**.
+
+All publishers, subscribers, and control logic are implemented inside this class.
+
+---
+
+## 3. Node Constructor
+
+```python
+def __init__(self):
+    super().__init__('rotate_relative')
+```
+
+This initializes the node and gives it the name:
+
+```
+rotate_relative
+```
+
+---
+
+## 4. Node Variables
+
+```python
+self.current_theta = None
+self.target_theta = None
+self.rotating = False
+```
+
+These variables store important information.
+
+| Variable | Description |
+|--------|--------|
+| `current_theta` | current orientation of the turtle |
+| `target_theta` | desired orientation |
+| `rotating` | indicates whether the turtle is rotating |
+
+---
+
+## 5. Velocity Publisher
+
+```python
+self.cmd_pub = self.create_publisher(
+    Twist,
+    '/turtle1/cmd_vel',
+    10
+)
+```
+
+This publisher sends velocity commands to the turtle.
+
+Topic used:
+
+```
+/turtle1/cmd_vel
+```
+
+Message type:
+
+```
+geometry_msgs/Twist
+```
+
+The turtle rotates when **angular velocity** is published.
+
+---
+
+## 6. Pose Subscriber
+
+```python
+self.pose_sub = self.create_subscription(
+    Pose,
+    '/turtle1/pose',
+    self.pose_callback,
+    10
+)
+```
+
+This subscriber listens to the turtle pose.
+
+Topic:
+
+```
+/turtle1/pose
+```
+
+Message type:
+
+```
+turtlesim/Pose
+```
+
+Every time a new pose message arrives, the function `pose_callback()` runs.
+
+---
+
+## 7. Pose Callback
+
+```python
+def pose_callback(self, msg):
+    self.current_theta = msg.theta
+```
+
+This function receives the turtle orientation.
+
+`msg.theta` contains the turtle heading in **radians**.
+
+---
+
+## 8. Start Rotation
+
+```python
+def rotate(self, relative_angle):
+```
+
+This function starts the rotation.
+
+The target orientation is calculated as:
+
+```python
+self.target_theta = self.normalize_angle(
+    self.current_theta + relative_angle
+)
+```
+
+Example:
+
+| Current | Command | Target |
+|---|---|---|
+| 30° | rotate 90° | 120° |
+
+---
+
+## 9. Angle Normalization
+
+Angles are kept between:
+
+```
+-π  to  π
+```
+
+```python
+def normalize_angle(self, angle):
+
+    while angle > math.pi:
+        angle -= 2 * math.pi
+
+    while angle < -math.pi:
+        angle += 2 * math.pi
+
+    return angle
+```
+
+This prevents issues when angles wrap around.
+
+---
+
+## 10. Rotation Control Step
+
+```python
+def rotate_step(self):
+```
+
+This function performs one step of the control loop.
+
+First the orientation error is calculated.
+
+```python
+error = self.normalize_angle(
+    self.target_theta - self.current_theta
+)
+```
+
+If the turtle has not reached the target:
+
+```python
+twist.angular.z = 1.0
+```
+
+If the target angle is reached:
+
+```python
+twist.angular.z = 0.0
+```
+
+The turtle stops.
+
+---
+
+## 11. Main Function
+
+```python
+def main(args=None):
+```
+
+This is where the program starts.
+
+ROS 2 is initialized:
+
+```python
+rclpy.init(args=args)
+```
+
+Then the node is created.
+
+```python
+node = RotateRelative()
+```
+
+---
+
+## 12. Desired Rotation
+
+```python
+desired_angle = math.radians(90)
+```
+
+This rotates the turtle **90 degrees** relative to its current orientation.
+
+Students can change this value to test different rotations.
+
+---
+
+## 13. Wait for Pose Data
+
+```python
+while rclpy.ok() and node.current_theta is None:
+    rclpy.spin_once(node)
+```
+
+This waits until the turtle pose is received.
+
+---
+
+## 14. Start the Rotation
+
+```python
+node.rotate(desired_angle)
+```
+
+The node calculates the target orientation.
+
+---
+
+## 15. Poll Until Rotation Completes
+
+```python
+while rclpy.ok() and node.rotating:
+    rclpy.spin_once(node)
+    node.rotate_step()
+```
+
+This loop:
+
+1. processes incoming pose messages
+2. checks the orientation
+3. publishes velocity commands
+4. stops when the target angle is reached
+
+This is called **polling using `spin_once()`**.
+
+---
+
+## Summary
+
+The node performs the following steps:
+
+1. Read the turtle orientation
+2. Calculate the target angle
+3. Publish angular velocity
+4. Continuously check orientation
+5. Stop when the target angle is reached
+
+This is a **simple feedback control loop**, commonly used in robotics.
