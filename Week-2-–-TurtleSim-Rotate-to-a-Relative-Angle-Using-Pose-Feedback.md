@@ -1,55 +1,48 @@
-# Week 2 – TurtleSim Rotate to a Relative Angle Using Pose Feedback
+
+# Week 2 – TurtleSim Rotate to a Relative Angle (Pose Feedback)
 
 ## Aim
 
-In this tutorial, you will create a ROS 2 Python node that rotates the turtle by a **relative angle**.
+In this tutorial, you will create a **ROS 2 Python node** that rotates the turtle by a **relative angle**.
 
-Instead of using an action server, this method will:
+The node will:
 
 - subscribe to the turtle pose from `/turtle1/pose`
 - publish velocity commands to `/turtle1/cmd_vel`
-- continuously check the current angle
-- stop the turtle once the desired relative rotation is reached
+- continuously check the current orientation
+- stop rotating when the desired angle is reached
 
-This is a good exercise for understanding:
-
-- ROS 2 publishers and subscribers
-- the `turtlesim/msg/Pose` message
-- feedback control using continuous polling
-- angular motion in radians
-
-The `turtlesim/Pose` message includes `x`, `y`, `theta`, `linear_velocity`, and `angular_velocity`, and the turtle pose is available on the `/turtle1/pose` topic. ROS 2 topics are the standard way for nodes to exchange streamed data. citeturn125524search0turn125524search1turn125524search3
+This example demonstrates a **simple feedback control loop** using pose data.
 
 ---
 
-## Learning outcomes
+# Learning Outcomes
 
 By the end of this tutorial, you should be able to:
 
-- create a ROS 2 Python package
-- subscribe to the turtle pose topic
-- calculate a target heading from the current heading
-- normalize angles to the range `-pi` to `pi`
-- rotate the turtle until the target angle is reached
+- subscribe to the `/turtle1/pose` topic
+- publish velocity commands to `/turtle1/cmd_vel`
+- compute a **relative target angle**
+- normalize angles between **−π and π**
+- use **`rclpy.spin_once()` with a while loop** to poll sensor data
 
 ---
 
-## Before you start
+# Before You Start
 
 Make sure:
 
 - ROS 2 Jazzy is installed
-- `turtlesim` is installed
-- your ROS 2 environment is sourced
-- your workspace has already been created
+- `turtlesim` package is installed
+- your workspace is built and sourced
 
-Open a terminal and source ROS 2:
+Source ROS 2:
 
 ```bash
 source /opt/ros/jazzy/setup.bash
 ```
 
-If your workspace has already been built before, also source it:
+Source your workspace:
 
 ```bash
 source ~/ros2_ws/install/setup.bash
@@ -57,165 +50,159 @@ source ~/ros2_ws/install/setup.bash
 
 ---
 
-## Step 1 – Create a package
+# Step 1 – Start TurtleSim
 
-Go to the `src` folder inside your workspace:
+Open a terminal and run:
+
+```bash
+ros2 run turtlesim turtlesim_node
+```
+
+A window with a turtle should appear.
+
+---
+
+# Step 2 – Create a Python Package
+
+Navigate to the `src` folder:
 
 ```bash
 cd ~/ros2_ws/src
 ```
 
-Create a new Python package:
+Create the package:
 
 ```bash
 ros2 pkg create --build-type ament_python turtlesim_relative_rotate --dependencies rclpy geometry_msgs turtlesim
 ```
 
-This command creates a Python ROS 2 package named `turtlesim_relative_rotate`.
+---
 
-### What this command does
+# Step 3 – Create the Python Node
 
-- `ros2 pkg create` creates a new ROS 2 package
-- `--build-type ament_python` selects Python as the package type
-- `turtlesim_relative_rotate` is the package name
-- `--dependencies ...` adds the required dependencies
+Navigate to the package folder:
 
-We need:
+```bash
+cd turtlesim_relative_rotate/turtlesim_relative_rotate
+```
 
-- `rclpy` for writing ROS 2 Python nodes
-- `geometry_msgs` for the `Twist` message
-- `turtlesim` for the `Pose` message type
+Create a file called:
+
+```
+rotate_relative_pose.py
+```
 
 ---
 
-## Step 2 – Create the Python node
+# Step 4 – Python Code
 
-Move into the package folder:
-
-```bash
-cd ~/ros2_ws/src/turtlesim_relative_rotate/turtlesim_relative_rotate
-```
-
-Create a new Python file named `rotate_relative_pose.py`.
-
-```bash
-touch rotate_relative_pose.py
-```
-
-Open it in VS Code:
-
-```bash
-code rotate_relative_pose.py
-```
-
-Paste the following code into the file.
+Add the following code.
 
 ```python
-import math
+#!/usr/bin/env python3
 
 import rclpy
-from geometry_msgs.msg import Twist
 from rclpy.node import Node
+
+from geometry_msgs.msg import Twist
 from turtlesim.msg import Pose
 
+import math
 
-class RotateRelativePose(Node):
+
+class RotateRelative(Node):
+
     def __init__(self):
-        super().__init__('rotate_relative_pose')
+        super().__init__('rotate_relative')
 
-        # Desired relative rotation in radians.
-        # Positive value  -> counter-clockwise
-        # Negative value  -> clockwise
-        self.desired_relative_angle = math.pi / 2.0
-
-        # Constant angular speed in rad/s
-        self.angular_speed = 0.8
-
-        # Allowed error before stopping
-        self.angle_tolerance = 0.02
-
-        # Current pose information
         self.current_theta = None
-
-        # Will be set once the first pose message is received
-        self.start_theta = None
         self.target_theta = None
-        self.rotation_started = False
-        self.rotation_complete = False
+        self.rotating = False
 
-        # Publisher for velocity commands
-        self.cmd_vel_publisher = self.create_publisher(
+        self.cmd_pub = self.create_publisher(
             Twist,
             '/turtle1/cmd_vel',
             10
         )
 
-        # Subscriber for turtle pose
-        self.pose_subscriber = self.create_subscription(
+        self.pose_sub = self.create_subscription(
             Pose,
             '/turtle1/pose',
             self.pose_callback,
             10
         )
 
-        # Timer used to continuously poll the current angle
-        self.timer = self.create_timer(0.05, self.control_loop)
+    def rotate(self, relative_angle):
 
-        self.get_logger().info('Rotate-relative node started.')
-        self.get_logger().info(
-            f'Waiting for pose... target relative angle = {self.desired_relative_angle:.2f} rad'
+        if self.current_theta is None:
+            self.get_logger().warn('Pose not received yet')
+            return
+
+        self.target_theta = self.normalize_angle(
+            self.current_theta + relative_angle
         )
 
-    def normalize_angle(self, angle):
-        """Normalize angle to the range -pi to pi."""
-        return math.atan2(math.sin(angle), math.cos(angle))
+        self.rotating = True
+
+        self.get_logger().info(
+            f'Rotate by {math.degrees(relative_angle):.1f} degrees'
+        )
 
     def pose_callback(self, msg):
         self.current_theta = msg.theta
 
-        # Use the first received pose to define the starting angle
-        if not self.rotation_started:
-            self.start_theta = self.current_theta
-            self.target_theta = self.normalize_angle(
-                self.start_theta + self.desired_relative_angle
-            )
-            self.rotation_started = True
+    def normalize_angle(self, angle):
 
-            self.get_logger().info(
-                f'Start theta: {self.start_theta:.2f} rad, '
-                f'Target theta: {self.target_theta:.2f} rad'
-            )
+        while angle > math.pi:
+            angle -= 2 * math.pi
 
-    def control_loop(self):
-        if self.current_theta is None:
+        while angle < -math.pi:
+            angle += 2 * math.pi
+
+        return angle
+
+    def rotate_step(self):
+
+        if not self.rotating or self.current_theta is None:
             return
 
-        if self.rotation_complete:
-            return
+        error = self.normalize_angle(
+            self.target_theta - self.current_theta
+        )
 
-        angle_error = self.normalize_angle(self.target_theta - self.current_theta)
+        twist = Twist()
 
-        cmd = Twist()
-
-        if abs(angle_error) > self.angle_tolerance:
-            # Rotate in the direction of the remaining error
-            if angle_error > 0:
-                cmd.angular.z = abs(self.angular_speed)
-            else:
-                cmd.angular.z = -abs(self.angular_speed)
+        if abs(error) > 0.01:
+            twist.angular.z = 1.0
         else:
-            cmd.angular.z = 0.0
-            self.rotation_complete = True
-            self.get_logger().info('Desired relative angle reached. Stopping turtle.')
+            twist.angular.z = 0.0
+            self.rotating = False
+            self.get_logger().info('Rotation completed')
 
-        self.cmd_vel_publisher.publish(cmd)
+        self.cmd_pub.publish(twist)
 
 
 def main(args=None):
+
     rclpy.init(args=args)
-    node = RotateRelativePose()
-    rclpy.spin(node)
-    node.destroy_node()
+
+    node = RotateRelative()
+
+    # Set the desired relative rotation
+    desired_angle = math.radians(90)
+
+    # Wait until pose data is received
+    while rclpy.ok() and node.current_theta is None:
+        rclpy.spin_once(node)
+
+    # Start rotation
+    node.rotate(desired_angle)
+
+    # Poll pose until rotation is complete
+    while rclpy.ok() and node.rotating:
+        rclpy.spin_once(node)
+        node.rotate_step()
+
     rclpy.shutdown()
 
 
@@ -225,138 +212,15 @@ if __name__ == '__main__':
 
 ---
 
-## Step 3 – Understand the code
+# Step 5 – Update setup.py
 
-### Imports
+Open:
 
-```python
-import math
-import rclpy
-from geometry_msgs.msg import Twist
-from rclpy.node import Node
-from turtlesim.msg import Pose
+```
+~/ros2_ws/src/turtlesim_relative_rotate/setup.py
 ```
 
-These lines import:
-
-- `math` for angle calculations
-- `rclpy` for ROS 2 Python functions
-- `Twist` for sending rotational velocity commands
-- `Node` to create a ROS 2 node
-- `Pose` to read the turtle orientation from `/turtle1/pose`
-
-The `Pose` message contains the turtle orientation in the `theta` field. citeturn125524search0
-
-### Node setup
-
-```python
-class RotateRelativePose(Node):
-    def __init__(self):
-        super().__init__('rotate_relative_pose')
-```
-
-This creates a ROS 2 node named `rotate_relative_pose`.
-
-### User settings
-
-```python
-self.desired_relative_angle = math.pi / 2.0
-self.angular_speed = 0.8
-self.angle_tolerance = 0.02
-```
-
-These values control the rotation:
-
-- `desired_relative_angle` is how much the turtle should rotate
-- `angular_speed` is the turning speed
-- `angle_tolerance` is how close the turtle must get before stopping
-
-`math.pi / 2.0` means 90 degrees.
-
-### Publisher
-
-```python
-self.cmd_vel_publisher = self.create_publisher(
-    Twist,
-    '/turtle1/cmd_vel',
-    10
-)
-```
-
-This publisher sends velocity commands to the turtle.
-
-### Subscriber
-
-```python
-self.pose_subscriber = self.create_subscription(
-    Pose,
-    '/turtle1/pose',
-    self.pose_callback,
-    10
-)
-```
-
-This subscriber receives pose updates from the turtle.
-
-### Timer-based polling
-
-```python
-self.timer = self.create_timer(0.05, self.control_loop)
-```
-
-This calls the `control_loop()` function every `0.05` seconds.
-
-That means the node checks the turtle angle 20 times per second and keeps updating the velocity command.
-
-### Angle normalization
-
-```python
-def normalize_angle(self, angle):
-    return math.atan2(math.sin(angle), math.cos(angle))
-```
-
-Angles can wrap around at `+pi` and `-pi`.
-
-This function keeps angles in the range `-pi` to `pi`, which makes comparison easier and prevents turning the long way around.
-
-### Target angle calculation
-
-```python
-self.target_theta = self.normalize_angle(
-    self.start_theta + self.desired_relative_angle
-)
-```
-
-When the first pose message arrives:
-
-- the current heading becomes the starting angle
-- the desired relative angle is added
-- the final target heading is computed
-
-### Control loop
-
-```python
-angle_error = self.normalize_angle(self.target_theta - self.current_theta)
-```
-
-This calculates how far the turtle still needs to rotate.
-
-If the error is positive, the turtle turns counter-clockwise.
-If the error is negative, the turtle turns clockwise.
-
-When the error becomes smaller than the tolerance, the node publishes zero angular velocity and stops the turtle.
-
----
-
-## ## Step 4 – Update `setup.py`
-
-Go to the package root:
-
-```bash
-cd ~/ros2_ws/src/turtlesim_relative_rotate
-```
-
-Open `setup.py` and update the `entry_points` section so it includes:
+Add the node to **console_scripts**.
 
 ```python
 entry_points={
@@ -366,37 +230,11 @@ entry_points={
 },
 ```
 
-### Full example of the important part
-
-```python
-from setuptools import find_packages, setup
-
-package_name = 'turtlesim_relative_rotate'
-
-setup(
-    name=package_name,
-    version='0.0.0',
-    packages=find_packages(exclude=['test']),
-    install_requires=['setuptools'],
-    zip_safe=True,
-    maintainer='your_name',
-    maintainer_email='your_email@example.com',
-    description='Rotate turtlesim by a relative angle using pose feedback',
-    license='Apache License 2.0',
-    tests_require=['pytest'],
-    entry_points={
-        'console_scripts': [
-            'rotate_relative_pose = turtlesim_relative_rotate.rotate_relative_pose:main',
-        ],
-    },
-)
-```
-
 ---
 
-## Step 4 – Build the package
+# Step 6 – Build the Package
 
-Go to the workspace root:
+Return to the workspace root:
 
 ```bash
 cd ~/ros2_ws
@@ -405,158 +243,64 @@ cd ~/ros2_ws
 Build the package:
 
 ```bash
-colcon build --packages-select turtlesim_relative_rotate --symlink-install
+colcon build --packages-select turtlesim_relative_rotate
 ```
 
-The `--symlink-install` option is useful during development because code changes are reflected more easily without reinstalling copied files.
-
-After building, source the workspace:
+Source the workspace:
 
 ```bash
-source ~/ros2_ws/install/setup.bash
+source install/setup.bash
 ```
 
 ---
 
-## Step 4 – Run TurtleSim
+# Step 7 – Run the Node
 
-Open a new terminal and source ROS 2 and your workspace:
-
-```bash
-source /opt/ros/jazzy/setup.bash
-source ~/ros2_ws/install/setup.bash
-```
-
-Run turtlesim:
-
-```bash
-ros2 run turtlesim turtlesim_node
-```
-
-You should see the turtlesim window appear. `ros2 run` starts an executable from a ROS 2 package, and `turtlesim_node` is the main turtlesim executable. citeturn125524search13turn125524search8
-
----
-
-## Step 4 – Run your node
-
-Open another terminal and source ROS 2 and the workspace again:
-
-```bash
-source /opt/ros/jazzy/setup.bash
-source ~/ros2_ws/install/setup.bash
-```
-
-Run the node:
+Start the node:
 
 ```bash
 ros2 run turtlesim_relative_rotate rotate_relative_pose
 ```
 
-The turtle should rotate by 90 degrees relative to its current heading and then stop.
+The turtle will rotate **90 degrees relative to its current orientation**.
 
 ---
 
-## Step 4 – Inspect the topics
+# Changing the Rotation Angle
 
-You can check the available topics:
-
-```bash
-ros2 topic list
-```
-
-You should see topics such as:
-
-```bash
-/turtle1/cmd_vel
-/turtle1/pose
-```
-
-To inspect the pose topic:
-
-```bash
-ros2 topic echo /turtle1/pose
-```
-
-You will see values for `x`, `y`, `theta`, `linear_velocity`, and `angular_velocity`. The pose topic is a streamed ROS 2 topic, which is appropriate for continuously updated state data. citeturn125524search0turn125524search1
-
----
-
-## Step 4 – Visualise the node graph
-
-Run:
-
-```bash
-rqt_graph
-```
-
-You should see:
-
-- your node subscribing to `/turtle1/pose`
-- your node publishing to `/turtle1/cmd_vel`
-- the turtlesim node connected to both topics
-
----
-
-## Try changing the angle
-
-You can modify this line in the code:
+Edit this line in the code:
 
 ```python
-self.desired_relative_angle = math.pi / 2.0
+desired_angle = math.radians(90)
 ```
 
 Examples:
 
-```python
-self.desired_relative_angle = math.pi
-```
-
-Rotates 180 degrees.
+Rotate **45°**
 
 ```python
-self.desired_relative_angle = -math.pi / 2.0
+desired_angle = math.radians(45)
 ```
 
-Rotates 90 degrees clockwise.
+Rotate **180°**
 
 ```python
-self.desired_relative_angle = math.pi / 4.0
+desired_angle = math.radians(180)
 ```
 
-Rotates 45 degrees counter-clockwise.
+Rotate **clockwise 90°**
 
-After changing the code, rebuild and source again:
-
-```bash
-cd ~/ros2_ws
-colcon build --packages-select turtlesim_relative_rotate --symlink-install
-source ~/ros2_ws/install/setup.bash
+```python
+desired_angle = math.radians(-90)
 ```
 
 ---
 
-## Extension activity
+# Key Concept
 
-Try improving the node by:
+This example uses a **feedback loop**:
 
-- declaring `desired_relative_angle` as a ROS 2 parameter
-- reducing angular speed as the turtle approaches the target angle
-- printing the live angle error in the terminal
-- combining this node with a straight-line motion node
-
----
-
-## Summary
-
-In this tutorial, you created a ROS 2 Python node that rotates the turtle by a relative angle using pose feedback.
-
-The node:
-
-- reads the current heading from `/turtle1/pose`
-- calculates the target heading from the current heading
-- continuously polls the orientation using a timer
-- commands angular velocity using `/turtle1/cmd_vel`
-- stops when the desired angle is reached
-
-This is an important stepping stone before building more advanced closed-loop motion controllers for mobile robots.
-
+1. Read the turtle orientation from `/turtle1/pose`
+2. Calculate the error between current and target angle
+3. Publish angular velocity to `/turtle1/cmd_vel`
+4. Stop when the error becomes small
