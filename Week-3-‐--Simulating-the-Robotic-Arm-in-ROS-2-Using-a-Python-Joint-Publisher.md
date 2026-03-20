@@ -5,7 +5,7 @@
 In this tutorial, you will convert the previous robotic arm simulation workflow to **ROS 2**.  
 Instead of using `joint_state_publisher_gui`, you will write your own **Python node** to publish joint angles to the `/joint_states` topic and visualise the robot in **RViz2**.
 
-This tutorial follows the same idea as the original ROS 1 version and keeps the original image.
+
 
 ---
 
