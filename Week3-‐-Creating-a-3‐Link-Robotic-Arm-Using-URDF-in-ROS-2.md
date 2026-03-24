@@ -368,7 +368,7 @@ At this stage, your robot has:
 
 ---
 
-## 13. Step 3: Add Link 3
+## 12. Step 3: Add Link 3
 
 Now add the final joint and link before the closing `</robot>` tag:
 
