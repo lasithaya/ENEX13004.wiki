@@ -196,15 +196,18 @@ This launch file starts three ROS 2 nodes:
 
 ---
 
-## Configure `setup.py` (CRITICAL STEP)
+# 🚨 5. Configure `setup.py` (CRITICAL STEP)
 
 Open the `setup.py` file:
 
 ```bash
 cd ~/ros2_ws/src/serial_link_robot
 gedit setup.py
+```
 
 Replace the contents with:
+
+```python
 from setuptools import find_packages, setup
 import os
 from glob import glob
@@ -240,6 +243,22 @@ setup(
         'console_scripts': [],
     },
 )
+```
+
+---
+
+## 🔍 Why this step is important
+
+Without this step:
+
+- ❌ `ros2 launch` cannot find your launch file  
+- ❌ Files are not installed into the workspace  
+
+With this step:
+
+- ✔ Launch files are properly installed  
+- ✔ URDF files are accessible  
+- ✔ ROS 2 package works correctly  
 
 
 
