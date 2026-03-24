@@ -261,11 +261,12 @@ With this step:
 - ✔ ROS 2 package works correctly  
 
 ## 7. Install the state publisher GUI package
+```bash
 sudo apt update
 sudo apt install ros-jazzy-joint-state-publisher-gui
+```
 
-
-## 7. Build and source
+## 8. Build and source
 
 ```bash
 cd ~/ros2_ws
@@ -279,7 +280,7 @@ source install/setup.bash
 
 ---
 
-## 8. Run the robot
+## 9. Run the robot
 
 ```bash
 ros2 launch serial_link_robot serial_link_robot_rviz.launch.py
@@ -287,7 +288,7 @@ ros2 launch serial_link_robot serial_link_robot_rviz.launch.py
 
 ---
 
-## 9. RViz2 setup
+## 10. RViz2 setup
 
 When RViz2 opens:
 
@@ -305,7 +306,7 @@ The fixed frame should be `base_link` because it is the root link of this robot.
 
 ---
 
-## 10. Step 2: Add Link 2
+## 11. Step 2: Add Link 2
 
 Now open the URDF file again and add the following code **before** the closing `</robot>` tag:
 
@@ -367,7 +368,7 @@ At this stage, your robot has:
 
 ---
 
-## 11. Step 3: Add Link 3
+## 13. Step 3: Add Link 3
 
 Now add the final joint and link before the closing `</robot>` tag:
 
