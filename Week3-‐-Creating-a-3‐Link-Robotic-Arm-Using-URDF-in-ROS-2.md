@@ -196,7 +196,7 @@ This launch file starts three ROS 2 nodes:
 
 ---
 
-# 🚨 5. Configure `setup.py` (CRITICAL STEP)
+## 6. Configure `setup.py` 
 
 Open the `setup.py` file:
 
@@ -263,7 +263,7 @@ With this step:
 
 
 
-## 6. Build and source
+## 7. Build and source
 
 ```bash
 cd ~/ros2_ws
@@ -277,7 +277,7 @@ source install/setup.bash
 
 ---
 
-## 7. Run the robot
+## 8. Run the robot
 
 ```bash
 ros2 launch serial_link_robot serial_link_robot_rviz.launch.py
@@ -285,7 +285,7 @@ ros2 launch serial_link_robot serial_link_robot_rviz.launch.py
 
 ---
 
-## 8. RViz2 setup
+## 9. RViz2 setup
 
 When RViz2 opens:
 
@@ -300,7 +300,7 @@ The fixed frame should be `base_link` because it is the root link of this robot.
 
 ---
 
-## 9. Step 2: Add Link 2
+## 10. Step 2: Add Link 2
 
 Now open the URDF file again and add the following code **before** the closing `</robot>` tag:
 
@@ -362,7 +362,7 @@ At this stage, your robot has:
 
 ---
 
-## 10. Step 3: Add Link 3
+## 11. Step 3: Add Link 3
 
 Now add the final joint and link before the closing `</robot>` tag:
 
@@ -423,7 +423,7 @@ Now you should have a full **3-link serial manipulator**.
 
 ---
 
-## 11. Complete URDF file
+## 12. Complete URDF file
 
 Your final URDF file should look like this:
 
