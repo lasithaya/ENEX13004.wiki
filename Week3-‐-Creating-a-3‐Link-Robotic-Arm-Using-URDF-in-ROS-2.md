@@ -260,7 +260,9 @@ With this step:
 - ✔ URDF files are accessible  
 - ✔ ROS 2 package works correctly  
 
-
+## 7. Install the state publisher GUI package
+sudo apt update
+sudo apt install ros-jazzy-joint-state-publisher-gui
 
 
 ## 7. Build and source
@@ -291,6 +293,9 @@ When RViz2 opens:
 
 - Add **RobotModel**
 - Set **Fixed Frame** to `base_link`
+- In the Robot model set the description source to ** Topic**
+- In Description Topic set  the topic to **/robot_description
+- Now you can use the joint publisher GUI to move the robot
 
 ![RViz](https://github.com/lasithaya/ENEX13004/blob/main/source/_static/rviz1.png)
 
