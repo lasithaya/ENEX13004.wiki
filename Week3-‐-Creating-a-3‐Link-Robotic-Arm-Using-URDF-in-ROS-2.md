@@ -429,7 +429,7 @@ Now you should have a full **3-link serial manipulator**.
 
 ---
 
-## 12. Complete URDF file
+## 13. Complete URDF file
 
 Your final URDF file should look like this:
 
@@ -521,7 +521,7 @@ Your final URDF file should look like this:
 
 ---
 
-## 12. TF tree diagram
+## 14. TF tree diagram
 
 The robot creates a TF tree like this:
 
@@ -556,7 +556,7 @@ graph TD
 
 ---
 
-## 13. View the TF tree in ROS 2
+## 15. View the TF tree in ROS 2
 
 You can inspect the transforms using:
 
@@ -570,7 +570,7 @@ You can also inspect the transforms in RViz2 by adding **TF** from the **Add** p
 
 ---
 
-## 14. View the ROS graph with rqt_graph
+## 16. View the ROS graph with rqt_graph
 
 Open another terminal, source the workspace, and run:
 
@@ -610,7 +610,7 @@ You should also see topic connections such as:
 
 ---
 
-## 15. ROS 1 to ROS 2 changes used in this tutorial
+## 17. ROS 1 to ROS 2 changes used in this tutorial
 
 | ROS 1 | ROS 2 |
 |---|---|
@@ -622,7 +622,7 @@ You should also see topic connections such as:
 
 ---
 
-## 16. Folder structure
+## 18. Folder structure
 
 Your package should look like this:
 
@@ -643,7 +643,7 @@ serial_link_robot/
 
 ---
 
-## 17. Summary
+## 19. Summary
 
 In this tutorial, you:
 
