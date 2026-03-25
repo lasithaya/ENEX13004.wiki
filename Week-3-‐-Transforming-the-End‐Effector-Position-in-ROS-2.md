@@ -178,8 +178,31 @@ if __name__ == '__main__':
 ```
 
 ---
+## 4. Update `setup.py`
 
-## 4. Build and Run
+To run this Python node using `ros2 run`, update the `setup.py` file in your package.
+
+Open:
+
+```bash
+cd ~/ros2_ws/src/serial_link_robot
+gedit setup.py
+```
+
+Make sure your `entry_points` section includes:
+
+```python
+entry_points={
+    'console_scripts': [
+        'robot_transform = serial_link_robot.robot_transform: main',
+    ],
+},
+
+
+
+
+
+## 5. Build and Run
 
 ```bash
 cd ~/ros2_ws
@@ -201,7 +224,7 @@ ros2 run serial_link_robot robot_transform
 
 ---
 
-## 5. Visualise in RViz2
+## 6. Visualise in RViz2
 
 - Add **RobotModel**
 - Add **TF**
@@ -214,7 +237,7 @@ You will see:
 
 ---
 
-## 6. Inspect TF
+## 7. Inspect TF
 
 ### View TF tree
 
@@ -230,7 +253,7 @@ ros2 topic echo /tf
 
 ---
 
-## 7. rqt_graph View
+## 8. rqt_graph View
 
 ```bash
 rqt_graph
