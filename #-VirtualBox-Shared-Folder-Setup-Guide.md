@@ -12,7 +12,7 @@ Fill in the details:
 - **Folder Path** → Select your host folder  (Example c:\shared on your windows computer)
   
 - ✅ Enable **Auto-mount**  
-- ✅ Enable **Make Permanent**  
+ 
 
 ---
 
