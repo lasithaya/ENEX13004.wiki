@@ -22,6 +22,7 @@ sudo apt update
 sudo apt install ros-jazzy-moveit
 sudo apt install ros-jazzy-moveit-setup-assistant
 sudo apt install ros-jazzy-joint-state-publisher-gui
+sudo apt install mesa-utils
 ```
 
 ---
