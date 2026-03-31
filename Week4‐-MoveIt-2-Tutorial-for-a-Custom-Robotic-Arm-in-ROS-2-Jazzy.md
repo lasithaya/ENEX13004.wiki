@@ -373,7 +373,12 @@ Your current URDF contains **visual geometry**, but it does **not** define separ
 
 A simple way is to duplicate each `<visual>` block as a `<collision>` block with the same origin and geometry.
 
-### Example for `link_1`
+First, open the URDF file and add collisions
+```bash
+gedit ~/ros2_ws/src/serial_link_robot_description/urdf/serial_link_robot.urdf
+```
+
+
 
 ```xml
 <robot name="serial_link_robot">
@@ -502,7 +507,6 @@ Run:
 
 ```bash
 export QT_QPA_PLATFORM=xcb
-ros2 launch moveit_setup_assistant setup_assistant.launch.py
 ros2 launch moveit_setup_assistant setup_assistant.launch.py
 ```
 
