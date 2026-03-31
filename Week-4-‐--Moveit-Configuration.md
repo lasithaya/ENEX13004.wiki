@@ -102,6 +102,7 @@ ros2 pkg list | grep my_robot_description
 ### Step 1: Start
 
 ```bash
+export QT_QPA_PLATFORM=xcb
 ros2 launch moveit_setup_assistant setup_assistant.launch.py
 ```
 
