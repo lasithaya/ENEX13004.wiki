@@ -491,6 +491,8 @@ gedit ~/ros2_ws/src/serial_link_robot_description/urdf/serial_link_robot.urdf
     <parent link="link_3"/>
     <child link="link_ee"/>
     <origin xyz="0 0.6 0" rpy="0 0 0"/>
+    <axis xyz="1 0 0"/>
+    <limit effort="100.0" velocity="0.5" lower="-3.14" upper="3.14"/>
   </joint>
 
   <!-- End Effector Link -->
