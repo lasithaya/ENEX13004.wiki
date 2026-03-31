@@ -133,6 +133,13 @@ ros2 pkg list | grep my_robot_description
 - If the package name appears, ROS 2 is able to detect it
 
 ---
+### ✅ Step 6: Create a  Package for moveit
+```bash
+ cd ~/ros2_ws/src
+ ros2 pkg create --build-type ament_python my_robot_moveit_config
+```
+
+
 
 ## 🛠️ MoveIt Setup Assistant
 
