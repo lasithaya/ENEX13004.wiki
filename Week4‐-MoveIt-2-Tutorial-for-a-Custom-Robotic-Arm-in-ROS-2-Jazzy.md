@@ -376,24 +376,120 @@ A simple way is to duplicate each `<visual>` block as a `<collision>` block with
 ### Example for `link_1`
 
 ```xml
-<link name="link_1">
-  <visual>
-    <origin xyz="0 0 0.2" rpy="0 0 0"/>
-    <geometry>
-      <box size="0.05 0.05 0.4"/>
-    </geometry>
-    <material name="yellow">
-      <color rgba="1.0 1.0 0 0.5"/>
-    </material>
-  </visual>
+<robot name="serial_link_robot">
+  <!-- Base Link -->
+  <link name="base_link">
+    <visual>
+      <origin xyz="0 0 0.1" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.4 0.4 0.2"/>
+      </geometry>
+      <material name="gray">
+        <color rgba="0.5 0.5 0.5 0.5"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.1" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.4 0.4 0.2"/>
+      </geometry>
+    </collision>
+  </link>
 
-  <collision>
+  <!-- Joint 1 -->
+  <joint name="joint_1" type="revolute">
+    <parent link="base_link"/>
+    <child link="link_1"/>
     <origin xyz="0 0 0.2" rpy="0 0 0"/>
-    <geometry>
-      <box size="0.05 0.05 0.4"/>
-    </geometry>
-  </collision>
-</link>
+    <axis xyz="0 0 1"/>
+    <limit effort="100.0" velocity="0.5" lower="-3.14" upper="3.14"/>
+  </joint>
+
+  <!-- Link 1 -->
+  <link name="link_1">
+    <visual>
+      <origin xyz="0 0 0.2" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.05 0.05 0.4"/>
+      </geometry>
+      <material name="yellow">
+        <color rgba="1.0 1.0 0 0.5"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.2" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.05 0.05 0.4"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <!-- Joint 2 -->
+  <joint name="joint_2" type="revolute">
+    <parent link="link_1"/>
+    <child link="link_2"/>
+    <origin xyz="0 0 0.4" rpy="0 0 0"/>
+    <axis xyz="1 0 0"/>
+    <limit effort="100.0" velocity="0.5" lower="-3.14" upper="3.14"/>
+  </joint>
+
+  <!-- Link 2 -->
+  <link name="link_2">
+    <visual>
+      <origin xyz="0 0 0.25" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.05 0.05 0.5"/>
+      </geometry>
+      <material name="red">
+        <color rgba="1 0 0 0.5"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.25" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.05 0.05 0.5"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <!-- Joint 3 -->
+  <joint name="joint_3" type="revolute">
+    <parent link="link_2"/>
+    <child link="link_3"/>
+    <origin xyz="0 0 0.5" rpy="0 0 0"/>
+    <axis xyz="1 0 0"/>
+    <limit effort="100.0" velocity="0.5" lower="-3.14" upper="3.14"/>
+  </joint>
+
+  <!-- Link 3 -->
+  <link name="link_3">
+    <visual>
+      <origin xyz="0 0.3 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.05 0.6 0.05"/>
+      </geometry>
+      <material name="blue">
+        <color rgba="0 0 1 0.5"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0.3 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.05 0.6 0.05"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <!-- End Effector Joint -->
+  <joint name="joint_ee" type="fixed">
+    <parent link="link_3"/>
+    <child link="link_ee"/>
+    <origin xyz="0 0.6 0" rpy="0 0 0"/>
+  </joint>
+
+  <!-- End Effector Link -->
+  <link name="link_ee"/>
+</robot>
 ```
 
 You should do this for `base_link`, `link_1`, `link_2`, and `link_3`.
