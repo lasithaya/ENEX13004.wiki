@@ -381,6 +381,7 @@ gedit ~/ros2_ws/src/serial_link_robot_description/urdf/serial_link_robot.urdf
 
 
 ```xml
+<?xml version="1.0"?>
 <robot name="serial_link_robot">
   <!-- Base Link -->
   <link name="base_link">
