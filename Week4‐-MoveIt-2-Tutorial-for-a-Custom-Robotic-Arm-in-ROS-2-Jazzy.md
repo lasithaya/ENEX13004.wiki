@@ -131,6 +131,8 @@ Open a terminal and run:
 
 ```bash
 sudo apt update
+sudo apt install ros-jazzy-ros2-control
+sudo apt install ros-jazzy-ros2-controllers
 sudo apt install ros-jazzy-moveit
 sudo apt install ros-jazzy-moveit-setup-assistant
 sudo apt install ros-jazzy-joint-state-publisher-gui
