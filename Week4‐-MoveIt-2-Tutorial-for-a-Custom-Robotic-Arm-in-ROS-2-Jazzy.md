@@ -112,7 +112,7 @@ Save the following file as:
   </link>
 
   <!-- End Effector Joint -->
-  <joint name="joint_ee" type="fixed">
+  <joint name="joint_ee" type="revolute">
     <parent link="link_3"/>
     <child link="link_ee"/>
     <origin xyz="0 0.6 0" rpy="0 0 0"/>
@@ -486,7 +486,7 @@ gedit ~/ros2_ws/src/serial_link_robot_description/urdf/serial_link_robot.urdf
   </link>
 
   <!-- End Effector Joint -->
-  <joint name="joint_ee" type="fixed">
+  <joint name="joint_ee" type="revolute">
     <parent link="link_3"/>
     <child link="link_ee"/>
     <origin xyz="0 0.6 0" rpy="0 0 0"/>
@@ -670,7 +670,7 @@ Click **Generate Package**.
 Save it in your workspace source folder as:
 
 ```bash
-~/ros2_ws/src/serial_link_robot_moveit_config
+mkdir ~/ros2_ws/src/serial_link_robot_moveit_config
 ```
 
 ### Why generate it inside `src`?
