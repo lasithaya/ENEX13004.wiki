@@ -497,10 +497,12 @@ You should do this for `base_link`, `link_1`, `link_2`, and `link_3`.
 ---
 
 ## 12. Start MoveIt Setup Assistant
-
+First, launch the MoveIt Setup Assistant. The QT_QPA_PLATFORM=xcb line is recommended to avoid RViz window rendering errors on some systems.
 Run:
 
 ```bash
+export QT_QPA_PLATFORM=xcb
+ros2 launch moveit_setup_assistant setup_assistant.launch.py
 ros2 launch moveit_setup_assistant setup_assistant.launch.py
 ```
 
