@@ -83,54 +83,87 @@ gedit ~/ros2_ws/src/my_robot_moveit_py/my_robot_moveit_py/move_robot_arm_ros2.py
 
 ```python
 import time
+
 import rclpy
+from rclpy.node import Node
 from geometry_msgs.msg import PoseStamped
-from rclpy.logging import get_logger
 from moveit.planning import MoveItPy
 
-PLANNING_GROUP = "arm"
-BASE_FRAME = "base_link"
-END_EFFECTOR_LINK = "link_ee"
 
-def plan_and_execute(robot, planning_component, logger):
-    logger.info("Planning trajectory...")
-    plan_result = planning_component.plan()
+class MoveRobotNode(Node):
+    def __init__(self):
+        super().__init__("move_robot_node")
 
-    if not plan_result:
-        logger.error("Planning failed")
-        return False
+        self.planning_group = "arm"
+        self.base_frame = "base_link"
+        self.end_effector_link = "link_ee"
 
-    logger.info("Executing trajectory...")
-    robot.execute(plan_result.trajectory, controllers=[])
-    time.sleep(1.0)
-    return True
+        self.get_logger().info("Initializing MoveItPy...")
+        self.robot = MoveItPy(node_name="moveit_py_node")
+        self.planning_component = self.robot.get_planning_component(self.planning_group)
 
-def main():
-    rclpy.init()
-    logger = get_logger("move_robot")
+    def create_pose_goal(self, x, y, z, qx=0.0, qy=0.0, qz=0.0, qw=1.0):
+        pose_goal = PoseStamped()
+        pose_goal.header.frame_id = self.base_frame
 
-    robot = MoveItPy(node_name="moveit_py_node")
-    planning_component = robot.get_planning_component(PLANNING_GROUP)
+        pose_goal.pose.position.x = x
+        pose_goal.pose.position.y = y
+        pose_goal.pose.position.z = z
 
-    planning_component.set_start_state_to_current_state()
+        pose_goal.pose.orientation.x = qx
+        pose_goal.pose.orientation.y = qy
+        pose_goal.pose.orientation.z = qz
+        pose_goal.pose.orientation.w = qw
 
-    pose_goal = PoseStamped()
-    pose_goal.header.frame_id = BASE_FRAME
+        return pose_goal
 
-    pose_goal.pose.orientation.w = 1.0
-    pose_goal.pose.position.x = 0.30
-    pose_goal.pose.position.y = 0.10
-    pose_goal.pose.position.z = 0.25
+    def set_start_state(self):
+        self.get_logger().info("Setting start state to current state...")
+        self.planning_component.set_start_state_to_current_state()
 
-    planning_component.set_goal_state(
-        pose_stamped_msg=pose_goal,
-        pose_link=END_EFFECTOR_LINK,
-    )
+    def set_pose_goal(self, pose_goal):
+        self.get_logger().info("Setting pose goal...")
+        self.planning_component.set_goal_state(
+            pose_stamped_msg=pose_goal,
+            pose_link=self.end_effector_link,
+        )
 
-    plan_and_execute(robot, planning_component, logger)
+    def plan_and_execute(self):
+        self.get_logger().info("Planning trajectory...")
+        plan_result = self.planning_component.plan()
 
-    logger.info("Motion complete")
+        if not plan_result:
+            self.get_logger().error("Planning failed")
+            return False
+
+        self.get_logger().info("Executing trajectory...")
+        self.robot.execute(plan_result.trajectory, controllers=[])
+        time.sleep(1.0)
+        return True
+
+    def move_to_pose(self, x, y, z, qx=0.0, qy=0.0, qz=0.0, qw=1.0):
+        self.set_start_state()
+        pose_goal = self.create_pose_goal(x, y, z, qx, qy, qz, qw)
+        self.set_pose_goal(pose_goal)
+        success = self.plan_and_execute()
+
+        if success:
+            self.get_logger().info("Motion complete")
+        else:
+            self.get_logger().error("Motion failed")
+
+        return success
+
+
+def main(args=None):
+    rclpy.init(args=args)
+
+    node = MoveRobotNode()
+    node.move_to_pose(0.30, 0.10, 0.25)
+
+    node.destroy_node()
     rclpy.shutdown()
+
 
 if __name__ == "__main__":
     main()
@@ -167,197 +200,146 @@ setup(
     },
 )
 ```
-# 📘 Detailed Explanation
+# 📘 Code Explanation
 
-## 🔹 Imports
+## 1. Import Section
 
 ### `import time`
-Used for adding delay:
+This imports Python’s built-in `time` module.
+
+It is used here:
+
 ```python
 time.sleep(1.0)
 ```
+
+This adds a short delay after sending the trajectory for execution.
 
 ---
 
 ### `import rclpy`
-ROS 2 Python API. Required to initialise and run ROS nodes.
+This imports the ROS 2 Python client library.
+
+It is required to:
+- initialise ROS 2
+- run ROS 2 nodes
+- shut down ROS 2 properly
+
+---
+
+### `from rclpy.node import Node`
+This imports the ROS 2 `Node` class.
+
+Your class will inherit from this so that it behaves like a ROS 2 node.
 
 ---
 
 ### `from geometry_msgs.msg import PoseStamped`
-Defines a pose with:
-- Position (x, y, z)
-- Orientation (quaternion)
-- Reference frame
+This imports the `PoseStamped` message type.
 
----
+A `PoseStamped` contains:
+- a header
+- a pose
 
-### `from rclpy.logging import get_logger`
-Used to create ROS-style logs.
+The pose contains:
+- position (`x`, `y`, `z`)
+- orientation (`x`, `y`, `z`, `w` quaternion)
+
+This is used to define the robot end-effector target pose.
 
 ---
 
 ### `from moveit.planning import MoveItPy`
-Main Python interface for MoveIt 2.
+This imports the Python interface to MoveIt 2.
+
+It allows your program to:
+- connect to MoveIt
+- select a planning group
+- define a target
+- plan a path
+- execute the path
 
 ---
 
-## 🔹 Configuration
+## 2. Class Definition
 
-### `PLANNING_GROUP = "arm"`
-Defines which joints MoveIt will use.
+### `class MoveRobotNode(Node):`
+This creates a class named `MoveRobotNode`.
 
----
+It inherits from `Node`, so it becomes a ROS 2 node.
 
-### `BASE_FRAME = "base_link"`
-Reference coordinate frame.
+This is the main object-oriented part of the code.
 
----
-
-### `END_EFFECTOR_LINK = "link_ee"`
-Target link to move.
+Instead of placing all logic in `main()`, the robot behaviour is grouped inside this class.
 
 ---
 
-## 🔹 Function: plan_and_execute
+## 3. Constructor
 
-### Planning
-```python
-plan_result = planning_component.plan()
-```
-Computes a collision-free path.
+### `def __init__(self):`
+This is the constructor method.
 
----
+It runs automatically when the object is created.
 
-### Failure Check
-```python
-if not plan_result:
-```
-Handles planning failure.
+Its job is to initialise the node and create the MoveIt interface.
 
 ---
 
-### Execution
-```python
-robot.execute(plan_result.trajectory, controllers=[])
-```
-Sends trajectory to controllers.
+### `super().__init__("move_robot_node")`
+This calls the parent `Node` constructor.
 
----
-
-### Delay
-```python
-time.sleep(1.0)
-```
-Allows execution time.
-
----
-
-## 🔹 Main Function
-
-### Initialise ROS 2
-```python
-rclpy.init()
-```
-
----
-
-### Create Logger
-```python
-logger = get_logger("move_robot")
-```
-
----
-
-### Initialise MoveIt
-```python
-robot = MoveItPy(node_name="moveit_py_node")
-```
-
----
-
-### Select Planning Group
-```python
-planning_component = robot.get_planning_component(PLANNING_GROUP)
-```
-
----
-
-### Set Start State
-```python
-planning_component.set_start_state_to_current_state()
-```
-
----
-
-## 🔹 Define Target Pose
-
-### Create Pose
-```python
-pose_goal = PoseStamped()
-```
-
----
-
-### Set Frame
-```python
-pose_goal.header.frame_id = BASE_FRAME
-```
-
----
-
-### Orientation
-```python
-pose_goal.pose.orientation.w = 1.0
-```
-
----
-
-### Position
-```python
-pose_goal.pose.position.x = 0.30
-pose_goal.pose.position.y = 0.10
-pose_goal.pose.position.z = 0.25
-```
-
----
-
-## 🔹 Set Goal
+It creates a ROS 2 node with the name:
 
 ```python
-planning_component.set_goal_state(
-    pose_stamped_msg=pose_goal,
-    pose_link=END_EFFECTOR_LINK,
-)
+move_robot_node
 ```
+
+This is standard ROS 2 object-oriented syntax.
 
 ---
 
-## 🔹 Execute Motion
+### `self.planning_group = "arm"`
+This stores the planning group name as an object variable.
+
+The planning group is the joint group that MoveIt will move.
+
+This must match your MoveIt configuration.
+
+---
+
+### `self.base_frame = "base_link"`
+This stores the base reference frame.
+
+The target pose will be defined relative to this frame.
+
+---
+
+### `self.end_effector_link = "link_ee"`
+This stores the link name of the end-effector.
+
+MoveIt will try to move this link to the target pose.
+
+---
+
+### `self.get_logger().info("Initializing MoveItPy...")`
+This prints an informational message through the ROS 2 logger.
+
+Because this class inherits from `Node`, you can use:
 
 ```python
-plan_and_execute(robot, planning_component, logger)
+self.get_logger()
 ```
+
+instead of creating a separate logger manually.
 
 ---
 
-## 🔹 Shutdown
+### `self.robot = MoveItPy(node_name="moveit_py_node")`
+This creates the MoveItPy interface.
 
-```python
-rclpy.shutdown()
-```
+MoveItPy is the Python connection to MoveIt 2.
 
----
-
-# ✅ Summary
-
-Workflow:
-1. Initialise ROS 2  
-2. Create MoveIt interface  
-3. Define goal pose  
-4. Plan trajectory  
-5. Execute motion  
-6. Shutdown system  
+It is stored as an object variable so it can be reused by other methods.
 
 ---
 
