@@ -167,6 +167,199 @@ setup(
     },
 )
 ```
+# 📘 Detailed Explanation
+
+## 🔹 Imports
+
+### `import time`
+Used for adding delay:
+```python
+time.sleep(1.0)
+```
+
+---
+
+### `import rclpy`
+ROS 2 Python API. Required to initialise and run ROS nodes.
+
+---
+
+### `from geometry_msgs.msg import PoseStamped`
+Defines a pose with:
+- Position (x, y, z)
+- Orientation (quaternion)
+- Reference frame
+
+---
+
+### `from rclpy.logging import get_logger`
+Used to create ROS-style logs.
+
+---
+
+### `from moveit.planning import MoveItPy`
+Main Python interface for MoveIt 2.
+
+---
+
+## 🔹 Configuration
+
+### `PLANNING_GROUP = "arm"`
+Defines which joints MoveIt will use.
+
+---
+
+### `BASE_FRAME = "base_link"`
+Reference coordinate frame.
+
+---
+
+### `END_EFFECTOR_LINK = "link_ee"`
+Target link to move.
+
+---
+
+## 🔹 Function: plan_and_execute
+
+### Planning
+```python
+plan_result = planning_component.plan()
+```
+Computes a collision-free path.
+
+---
+
+### Failure Check
+```python
+if not plan_result:
+```
+Handles planning failure.
+
+---
+
+### Execution
+```python
+robot.execute(plan_result.trajectory, controllers=[])
+```
+Sends trajectory to controllers.
+
+---
+
+### Delay
+```python
+time.sleep(1.0)
+```
+Allows execution time.
+
+---
+
+## 🔹 Main Function
+
+### Initialise ROS 2
+```python
+rclpy.init()
+```
+
+---
+
+### Create Logger
+```python
+logger = get_logger("move_robot")
+```
+
+---
+
+### Initialise MoveIt
+```python
+robot = MoveItPy(node_name="moveit_py_node")
+```
+
+---
+
+### Select Planning Group
+```python
+planning_component = robot.get_planning_component(PLANNING_GROUP)
+```
+
+---
+
+### Set Start State
+```python
+planning_component.set_start_state_to_current_state()
+```
+
+---
+
+## 🔹 Define Target Pose
+
+### Create Pose
+```python
+pose_goal = PoseStamped()
+```
+
+---
+
+### Set Frame
+```python
+pose_goal.header.frame_id = BASE_FRAME
+```
+
+---
+
+### Orientation
+```python
+pose_goal.pose.orientation.w = 1.0
+```
+
+---
+
+### Position
+```python
+pose_goal.pose.position.x = 0.30
+pose_goal.pose.position.y = 0.10
+pose_goal.pose.position.z = 0.25
+```
+
+---
+
+## 🔹 Set Goal
+
+```python
+planning_component.set_goal_state(
+    pose_stamped_msg=pose_goal,
+    pose_link=END_EFFECTOR_LINK,
+)
+```
+
+---
+
+## 🔹 Execute Motion
+
+```python
+plan_and_execute(robot, planning_component, logger)
+```
+
+---
+
+## 🔹 Shutdown
+
+```python
+rclpy.shutdown()
+```
+
+---
+
+# ✅ Summary
+
+Workflow:
+1. Initialise ROS 2  
+2. Create MoveIt interface  
+3. Define goal pose  
+4. Plan trajectory  
+5. Execute motion  
+6. Shutdown system  
+
+---
 
 
 
