@@ -364,7 +364,7 @@ source install/setup.bash
 ## ▶️ 7. Run MoveIt 2
 
 ```bash
-ros2 launch my_robot_moveit_config demo.launch.py
+ros2 launch serial_link_robot_moveit_config demo.launch.py
 ```
 
 👉 This opens RViz and loads the robot.
