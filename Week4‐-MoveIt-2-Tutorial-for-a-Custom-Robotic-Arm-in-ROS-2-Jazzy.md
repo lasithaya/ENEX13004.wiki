@@ -584,9 +584,12 @@ Open **Planning Groups** and click **Add Group**.
 Use:
 
 - **Group Name:** `arm`
+
 - **Group Type:** `Kinematic Chain`
-- **Base Link:** `base_link`
-- **Tip Link:** `link_ee`
+- **Kinematic Solver:** `kdl_kinematic_plugin/KDLKinematicsPlugin`
+- **Keep other values default
+
+Then click on the 'Add Joints' button and add all the joints (Press the Shift button and select all). and save 
 
 Save the group.
 
@@ -622,13 +625,9 @@ Named poses make it easy to return the robot to a known configuration. They are 
 
 Open **End Effectors**.
 
-Add an end effector:
+We won't be adding an end effector at this stage
 
-- **Name:** `gripper` or `tool`
-- **Parent Link:** `link_3`
-- **Group:** leave empty if you do not have a separate gripper group
-- **Parent Group:** `arm`
-- **End Effector Link:** `link_ee`
+
 
 ### Why this step matters
 
@@ -647,20 +646,58 @@ You do not need to add anything here.
 Passive joints are joints that exist mechanically but are not actively controlled by actuators. Your movable joints are all actuated revolute joints, and `joint_ee` is fixed.
 
 ---
+### Step 7: ROS2_control URDF Modifications
 
-### Step 7: ROS 2 Controllers / Execution Settings
+In this step, you define how your robot joints will be controlled using the ROS 2 Control framework.
 
-Depending on the Setup Assistant version, you may see options related to controllers or execution.
+Select **`position`** for both:
+- Command interfaces (how commands are sent to joints)
+- State interfaces (how joint feedback is received)
 
-For a basic RViz demo, keep the default settings if available, or use the generated fake controller setup.
+👉 This configures the robot to use **position control**, where desired joint angles are sent to the controller.
 
-### Why?
+Click on **'Add interfaces'** to apply the configuration.
 
-At this stage, we only want MoveIt to plan and visualize motion in RViz. We are not yet controlling a real robot.
 
 ---
 
-### Step 8: Author Information
+### Step 8: Setup ROS2 Controllers
+
+This step creates the controllers required for moving your robot.
+
+Click on:
+
+**'Auto add JointTrajectoryController For Each group'**
+
+👉 This will automatically create a **JointTrajectoryController** for each planning group (e.g., robotic arm).
+
+This controller:
+- Executes motion trajectories
+- Allows smooth joint movements
+- Is required for MoveIt motion execution
+
+
+---
+
+### Step 9: Setup Execution Controller
+
+This step connects MoveIt with the ROS 2 controllers for trajectory execution.
+
+Click on:
+
+**'Auto add FollowJointTrajectory Controller For Each planning group'**
+
+👉 This creates a **FollowJointTrajectory controller interface**, which:
+- Receives motion plans from MoveIt
+- Sends them to the JointTrajectoryController
+- Enables real execution in simulation or hardware
+
+⚠️ Without this step, MoveIt can plan trajectories but cannot execute them.
+
+
+---
+
+### Step 10: Author Information
 
 Fill in your name and email if you want.
 
@@ -668,7 +705,7 @@ This step is optional.
 
 ---
 
-## 15. Generate the MoveIt package
+## 11. Generate the MoveIt package
 
 Click **Generate Package**.
 
@@ -684,7 +721,7 @@ Because this package must also be built by `colcon`. If you save it outside the 
 
 ---
 
-## 16. Build again
+## 12. Build again
 
 After generating the MoveIt package:
 
@@ -695,8 +732,42 @@ source ~/ros2_ws/install/setup.bash
 ```
 
 ---
+## 12. Modify Configuration Files 1
 
-## 17. Launch MoveIt
+We need to make a few config modifications to make the moveIt work. Open the following file and
+
+```bash
+ gedit ~/ros2_ws/src/serial_link_robot_moveit_config/config/joint_limits.yaml
+
+```bash
+
+Change 'has_acceleration_limits: true' and  'max_acceleration: 1.0' for all joints.
+
+---
+## 13. Modify Configuration Files 2
+Open the following file and
+```bash
+ gedit ~/ros2_ws/src/serial_link_robot_moveit_config/config/moveit_controllers.yaml.yaml
+
+```bash
+
+and modify 'the arm_controller' parameter as below by adding 'action_ns' and making 'default:true'
+''''
+ arm_controller:
+    type: FollowJointTrajectory
+    action_ns: follow_joint_trajectory
+    default: true
+    joints:
+      - joint_1
+      - joint_2
+      - joint_3
+      - joint_ee
+
+
+''''
+
+
+## 14. Launch MoveIt
 
 Run:
 
