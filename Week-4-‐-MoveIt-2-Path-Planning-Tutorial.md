@@ -168,19 +168,7 @@ setup(
 )
 ```
 
----
 
-## ⚙️ 5. Configure setup.cfg
-
-```ini
-[develop]
-script_dir=$base/lib/my_robot_moveit_py
-
-[install]
-install_scripts=$base/lib/my_robot_moveit_py
-```
-
----
 
 ## 🔧 6. Build the Package
 
