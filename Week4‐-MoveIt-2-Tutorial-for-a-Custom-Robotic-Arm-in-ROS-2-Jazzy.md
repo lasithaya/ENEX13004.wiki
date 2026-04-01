@@ -721,15 +721,7 @@ Because this package must also be built by `colcon`. If you save it outside the 
 
 ---
 
-## 12. Build again
 
-After generating the MoveIt package:
-
-```bash
-cd ~/ros2_ws
-colcon build --symlink-install
-source ~/ros2_ws/install/setup.bash
-```
 
 ---
 ## 12. Modify Configuration Files 1
@@ -746,7 +738,7 @@ Change 'has_acceleration_limits: true' and  'max_acceleration: 1.0' for all join
 ## 13. Modify Configuration Files 2
 Open the following file and
 ```bash
- gedit ~/ros2_ws/src/serial_link_robot_moveit_config/config/moveit_controllers.yaml.yaml
+ gedit ~/ros2_ws/src/serial_link_robot_moveit_config/config/moveit_controllers.yaml
 ```
 
 
@@ -764,7 +756,15 @@ and modify 'the arm_controller' parameter as below by adding 'action_ns' and mak
       - joint_ee
 ```
 
+## 13. Build again
 
+After generating the MoveIt package and file modification
+
+```bash
+cd ~/ros2_ws
+colcon build --symlink-install
+source ~/ros2_ws/install/setup.bash
+```
 
 ## 14. Launch MoveIt
 
