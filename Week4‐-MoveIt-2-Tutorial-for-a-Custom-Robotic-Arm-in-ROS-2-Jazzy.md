@@ -738,6 +738,7 @@ We need to make a few config modifications to make the moveIt work. Open the fol
 
 ```bash
  gedit ~/ros2_ws/src/serial_link_robot_moveit_config/config/joint_limits.yaml
+```
 
 ```bash
 
@@ -748,11 +749,12 @@ Change 'has_acceleration_limits: true' and  'max_acceleration: 1.0' for all join
 Open the following file and
 ```bash
  gedit ~/ros2_ws/src/serial_link_robot_moveit_config/config/moveit_controllers.yaml.yaml
+```
 
-```bash
 
 and modify 'the arm_controller' parameter as below by adding 'action_ns' and making 'default:true'
-''''
+
+```bash
  arm_controller:
     type: FollowJointTrajectory
     action_ns: follow_joint_trajectory
@@ -762,9 +764,8 @@ and modify 'the arm_controller' parameter as below by adding 'action_ns' and mak
       - joint_2
       - joint_3
       - joint_ee
+```
 
-
-''''
 
 
 ## 14. Launch MoveIt
