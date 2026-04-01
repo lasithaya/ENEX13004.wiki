@@ -172,6 +172,12 @@ if __name__ == "__main__":
 ---
 
 ## ⚙️ 4. Configure setup.py
+```bash
+gedit ~/ros2_ws/src/my_robot_moveit_py/my_robot_moveit_py/setup.py
+```
+
+---
+
 
 ```python
 from setuptools import setup
