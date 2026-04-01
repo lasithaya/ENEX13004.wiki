@@ -740,8 +740,6 @@ We need to make a few config modifications to make the moveIt work. Open the fol
  gedit ~/ros2_ws/src/serial_link_robot_moveit_config/config/joint_limits.yaml
 ```
 
-```bash
-
 Change 'has_acceleration_limits: true' and  'max_acceleration: 1.0' for all joints.
 
 ---
