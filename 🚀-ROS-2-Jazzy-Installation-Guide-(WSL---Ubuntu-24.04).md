@@ -39,9 +39,9 @@ Codename:       noble
 ## 🔗 Step 3: Official Installation Guide
 
 Follow the official ROS 2 guide:
-Do the Desktop Install
+Do the Desktop Installation.
 
-[Installation Link](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html)
+[# # Installation Link](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html)
 ---
 
 
@@ -56,7 +56,7 @@ source ~/.bashrc
 
 ---
 
-## 🧪 Step 8: Test ROS 2 Installation
+## 🧪 Step 8: Install GEDIT Text Editor
 ```bash
 sudo apt install gedit -y
 ```
