@@ -404,7 +404,7 @@ def generate_launch_description():
     )
 
     return LaunchDescription([move_arm_node])
-
+```
 
 ## 🔧 6. Build the Package
 
