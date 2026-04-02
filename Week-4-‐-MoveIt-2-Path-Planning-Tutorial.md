@@ -349,7 +349,61 @@ MoveItPy is the Python connection to MoveIt 2.
 It is stored as an object variable so it can be reused by other methods.
 
 ---
+* * *
 
+# Step 5: Add a Launch File for the Python Node
+
+In this tutorial, the Python node uses `MoveItPy`.  
+Unlike a simple ROS 2 Python node, `MoveItPy` needs the MoveIt configuration parameters such as:
+
+- robot description
+- semantic robot description
+- planning pipelines
+- kinematics settings
+- controller settings
+
+These parameters are normally provided by the MoveIt configuration package when the node is started with a launch file.
+
+Because of that, do **not** run this node directly with `ros2 run`.
+
+Instead, create a launch file that loads the existing MoveIt configuration package and then starts the Python node with those parameters.
+
+Go to your package:
+
+    cd ~/ros2_ws/src/my_robot_moveit_py
+
+Create a `launch` folder:
+
+    mkdir -p launch
+
+Create the launch file:
+
+    gedit ~/ros2_ws/src/my_robot_moveit_py/launch/move_arm.launch.py
+
+Paste the following code into the file:
+
+```python
+from launch import LaunchDescription
+from launch_ros.actions import Node
+from moveit_configs_utils import MoveItConfigsBuilder
+
+
+def generate_launch_description():
+    moveit_config = (
+        MoveItConfigsBuilder(
+            robot_name="serial_link_robot",
+            package_name="serial_link_robot_moveit_config",
+        ).to_moveit_configs()
+    )
+
+    move_arm_node = Node(
+        package="my_robot_moveit_py",
+        executable="move_arm",
+        output="screen",
+        parameters=[moveit_config.to_dict()],
+    )
+
+    return LaunchDescription([move_arm_node])
 
 
 ## 🔧 6. Build the Package
