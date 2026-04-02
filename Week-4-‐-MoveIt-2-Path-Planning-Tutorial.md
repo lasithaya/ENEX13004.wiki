@@ -390,14 +390,31 @@ Paste the following code into the file:
 from launch import LaunchDescription
 from launch_ros.actions import Node
 from moveit_configs_utils import MoveItConfigsBuilder
+from ament_index_python.packages import get_package_share_directory
+import os
 
 
 def generate_launch_description():
+    config_pkg = "serial_link_robot_moveit_config"
+
     moveit_config = (
         MoveItConfigsBuilder(
             robot_name="serial_link_robot",
-            package_name="serial_link_robot_moveit_config",
-        ).to_moveit_configs()
+            package_name=config_pkg,
+        )
+        .planning_pipelines(
+            default_planning_pipeline="ompl",
+            pipelines=["ompl"],
+        )
+        .trajectory_execution(file_path="config/moveit_controllers.yaml")
+        .moveit_cpp(
+            file_path=os.path.join(
+                get_package_share_directory(config_pkg),
+                "config",
+                "planning.yaml",
+            )
+        )
+        .to_moveit_configs()
     )
 
     move_arm_node = Node(
@@ -409,6 +426,34 @@ def generate_launch_description():
 
     return LaunchDescription([move_arm_node])
 ```
+
+## 🔧 6 Create planning.yaml
+
+Run:
+```
+gedit ~/ros2_ws/src/serial_link_robot_moveit_config/config/planning.yaml
+```
+Put this inside:
+
+```
+planning_pipelines:
+  pipeline_names: ["ompl"]
+
+plan_request_params:
+  planning_attempts: 1
+  planning_pipeline: ompl
+  planner_id: "RRTConnectkConfigDefault"
+  planning_time: 5.0
+  max_velocity_scaling_factor: 1.0
+  max_acceleration_scaling_factor: 1.0
+```
+This file gives MoveItPy a planning pipeline name and default request parameters. MoveIt-related examples use this kind of extra YAML for the Python API path-planning setup.
+
+
+
+
+
+
 
 ## 🔧 6. Build the Package
 
