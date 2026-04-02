@@ -181,25 +181,29 @@ gedit ~/ros2_ws/src/my_robot_moveit_py/setup.py
 
 
 ```python
-from setuptools import setup
+from setuptools import find_packages, setup
+from glob import glob
+import os
 
 package_name = 'my_robot_moveit_py'
 
 setup(
     name=package_name,
     version='0.0.0',
-    packages=[package_name],
-    install_requires=['setuptools'],
-    zip_safe=True,
-    maintainer='student',
-    maintainer_email='student@email.com',
-    description='MoveIt 2 control package',
-    license='Apache 2.0',
+    packages=find_packages(),
     data_files=[
         ('share/ament_index/resource_index/packages',
-         ['resource/' + package_name]),
+            ['resource/' + package_name]),
         ('share/' + package_name, ['package.xml']),
+        (os.path.join('share', package_name, 'launch'), glob('launch/*.launch.py')),
     ],
+    install_requires=['setuptools'],
+    zip_safe=True,
+    maintainer='root',
+    maintainer_email='root@todo.todo',
+    description='MoveIt 2 Python path planning package',
+    license='Apache-2.0',
+    tests_require=['pytest'],
     entry_points={
         'console_scripts': [
             'move_arm = my_robot_moveit_py.move_robot_arm_ros2:main',
