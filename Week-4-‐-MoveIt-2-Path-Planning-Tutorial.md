@@ -19,7 +19,6 @@ It provides:
 
 ```bash
 sudo apt update
-sudo apt install mesa-utils
 sudo apt install ros-jazzy-moveit-py
 sudo apt install ros-jazzy-moveit
 sudo apt install ros-jazzy-moveit-setup-assistant
