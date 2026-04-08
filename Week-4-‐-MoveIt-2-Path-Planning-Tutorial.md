@@ -486,7 +486,7 @@ The program follows this sequence:
 
 ---
 
-## 1. Shebang Line
+### Shebang Line
 
 ```python
 #!/usr/bin/env python3
@@ -504,7 +504,7 @@ If this line is missing, Linux may not know which interpreter should execute the
 
 ---
 
-## 2. Importing ROS 2 and MoveIt Libraries
+### Importing ROS 2 and MoveIt Libraries
 
 ```python
 import rclpy
@@ -522,7 +522,7 @@ In this program, the action server is MoveIt’s `/move_action` server, which ha
 
 ---
 
-## 3. Importing Message Types
+### Importing Message Types
 
 ```python
 from geometry_msgs.msg import PoseStamped
@@ -606,7 +606,7 @@ This code uses a **box** to define the allowed target region.
 
 ---
 
-## 4. Defining the Node Class
+### Defining the Node Class
 
 ```python
 class MoveToPosition(Node):
@@ -626,7 +626,7 @@ This class contains all the logic for sending the robot arm goal.
 
 ---
 
-## 5. Constructor: Initialising the Node
+### Constructor: Initialising the Node
 
 ```python
 def __init__(self):
@@ -651,7 +651,7 @@ Using a meaningful node name helps with debugging and system monitoring.
 
 ---
 
-## 6. Creating the Action Client
+### Creating the Action Client
 
 ```python
 self._action_client = ActionClient(self, MoveGroup, '/move_action')
@@ -680,7 +680,7 @@ Motion planning and execution can take several seconds, so an action is appropri
 
 ---
 
-## 7. Waiting for the MoveIt Action Server
+### Waiting for the MoveIt Action Server
 
 ```python
 self.get_logger().info('Waiting for /move_action server...')
@@ -708,7 +708,7 @@ So this is a safety step.
 
 ---
 
-## 8. Creating the Goal Message
+### Creating the Goal Message
 
 ```python
 goal_msg = MoveGroup.Goal()
@@ -725,7 +725,7 @@ It is like a container that will hold:
 
 ---
 
-## 9. Creating the Motion Planning Request
+### Creating the Motion Planning Request
 
 ```python
 request = MotionPlanRequest()
@@ -770,7 +770,7 @@ This can improve the chance of success when the planner uses random sampling met
 
 ---
 
-## 10. Creating the Target Pose
+### Creating the Target Pose
 
 ```python
 target_pose = PoseStamped()
