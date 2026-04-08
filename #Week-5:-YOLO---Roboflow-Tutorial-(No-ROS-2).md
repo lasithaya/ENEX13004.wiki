@@ -2,18 +2,51 @@
 
 This tutorial focuses on training and running YOLO without ROS 2.
 
+
 ## Workflow
-Roboflow → Dataset → Google Colab → best.pt → Local Python Script
+
+1. **Label images in Roboflow**
+2. **Export dataset in YOLO format**
+3. **Train YOLO in Google Colab**
+4. **Download best.pt**
+5. **Copy best.pt into your VirtualBox Ubuntu VM**
+6. **Run ROS 2 object detection node using the trained model**
+
+This is the best setup if VirtualBox is too slow for training.
 
 ---
 
-## Part 1: Label Data in Roboflow
-1. Create a project in Roboflow
-2. Upload images
-3. Annotate using bounding boxes
-4. Export dataset in YOLO format
+## Part 1: Label data in Roboflow
+
+1. Go to **Roboflow** and create a project.
+2. Upload your images.
+3. Use **Roboflow Annotate** to draw bounding boxes.
+4. Create classes such as:
+   - bottle
+   - can
+   - box
+5. When labeling is complete, generate a dataset version.
+6. Export the dataset in **YOLO** format.
+
+You should get a dataset structure similar to:
+
+```bash
+my_dataset/
+├── data.yaml
+├── train/
+│   ├── images/
+│   └── labels/
+├── valid/
+│   ├── images/
+│   └── labels/
+└── test/
+    ├── images/
+    └── labels/
+```
 
 ---
+
+
 
 ## Part 2: Train YOLO in Google Colab
 
