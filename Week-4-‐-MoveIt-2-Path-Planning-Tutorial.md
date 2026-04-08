@@ -796,7 +796,7 @@ If you use the wrong frame, the robot may move to an unexpected location.
 
 ---
 
-## 11. Setting the Target Position
+### Setting the Target Position
 
 ```python
 target_pose.pose.position.x = -0.20
@@ -825,7 +825,7 @@ MoveIt only needs to place the end-effector at the correct location, and it may 
 
 ---
 
-## 12. Creating the Position Constraint
+### Creating the Position Constraint
 
 ```python
 position_constraint = PositionConstraint()
@@ -861,7 +861,7 @@ If this name is wrong, MoveIt may fail to plan correctly.
 
 ---
 
-## 13. Creating the Constraint Region
+### Creating the Constraint Region
 
 ```python
 region = SolidPrimitive()
@@ -901,7 +901,7 @@ So the robot only needs to place the end-effector **inside** that small region.
 
 
 
-## 🔧 6. Build the Package
+## 🔧 5. Build the Package
 
 ```bash
 cd ~/ros2_ws
