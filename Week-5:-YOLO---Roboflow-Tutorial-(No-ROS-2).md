@@ -1,6 +1,6 @@
 # 🚀 Week 5: YOLO + Roboflow Tutorial (No ROS 2)
 
-This tutorial focuses on training and running YOLO without ROS 2.
+This tutorial focuses on training and running YOLO on your local machine
 
 
 ## Workflow
@@ -46,19 +46,34 @@ my_dataset/
 
 ---
 
-
-
 ## Part 2: Train YOLO in Google Colab
 
-### Enable GPU
-Runtime → Change runtime type → GPU
+Open **Google Colab** and create a new notebook.
 
-### Install packages
+### Step 1: Enable GPU
+
+In Colab:
+
+- Click **Runtime > Change runtime type**
+- Set **Hardware accelerator = GPU**
+- Save
+
+---
+
+### Step 2: Install YOLO
+
+In a Colab cell, run:
+
 ```python
 !pip install ultralytics roboflow
 ```
 
-### Download dataset
+---
+
+### Step 3: Download dataset from Roboflow
+
+Use your Roboflow API snippet. It usually looks like this:
+
 ```python
 from roboflow import Roboflow
 rf = Roboflow(api_key="YOUR_API_KEY")
@@ -66,26 +81,92 @@ project = rf.workspace("YOUR_WORKSPACE").project("YOUR_PROJECT")
 dataset = project.version(YOUR_VERSION_NUMBER).download("yolov8")
 ```
 
-### Train model
+After download, confirm the dataset path:
+
+```python
+import os
+print(os.listdir(dataset.location))
+print(dataset.location)
+```
+
+---
+
+### Step 4: Train the model
+
+Use a small model first because it is faster and easier.
+
 ```python
 from ultralytics import YOLO
+
 model = YOLO("yolov8n.pt")
 
 model.train(
     data=f"{dataset.location}/data.yaml",
     epochs=50,
     imgsz=640,
-    batch=16
+    batch=16,
+    project="colab_training",
+    name="robot_detector"
 )
 ```
 
-### Download best.pt
+If Colab runs out of memory, reduce batch size:
+
 ```python
-from google.colab import files
-files.download('/content/runs/detect/train/weights/best.pt')
+batch=8
+```
+
+If your dataset is small, 30 to 50 epochs is usually enough for a first model.
+
+---
+
+### Step 5: Validate the model
+
+```python
+metrics = model.val()
+print(metrics)
 ```
 
 ---
+
+### Step 6: Find the trained weights
+
+Your best model is usually here:
+
+```bash
+/content/runs/detect/colab_training/<"datasetname">/weights/best.pt
+```
+
+Check it with:
+
+```python
+import os
+print(os.path.exists('/content/colab_training/robot_detector/weights/best.pt'))
+```
+
+---
+
+### Step 7: Download best.pt to your computer
+
+```python
+from google.colab import files
+files.download('/content/colab_training/robot_detector/weights/best.pt')
+```
+
+This downloads the trained model from Colab to your host machine.
+
+---
+
+
+
+
+
+
+
+
+
+
+
 
 ## Part 3: Local Setup
 
