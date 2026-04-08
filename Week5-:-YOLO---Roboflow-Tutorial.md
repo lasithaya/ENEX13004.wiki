@@ -136,7 +136,7 @@ print(metrics)
 Your best model is usually here:
 
 ```bash
-/content/colab_training/robot_detector/weights/best.pt
+/content/runs/detect/colab_training/<"datasetname">/weights/best.pt
 ```
 
 Check it with:
