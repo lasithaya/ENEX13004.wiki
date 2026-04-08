@@ -27,7 +27,7 @@ sudo apt install ros-jazzy-joint-state-publisher-gui
 
 ---
 
-## Update URDF file
+## Update URDF file (**Important)
 
 In this tutorial, we will upgrade our robotic arm to a 6-degree-of-freedom (6-DOF) configuration. The 4-link robotic arm developed in the previous tutorial has a limited workspace, meaning not all positions and orientations can be achieved.
 
