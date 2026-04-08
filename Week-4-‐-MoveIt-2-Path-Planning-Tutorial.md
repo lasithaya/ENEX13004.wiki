@@ -453,147 +453,447 @@ setup(
 ```
 # 📘 Code Explanation
 
-## 1. Import Section
 
-### `import time`
-This imports Python’s built-in `time` module.
 
-It is used here:
+
+
+This code creates a **ROS 2 Python node** that sends a **position-only motion goal** to MoveIt 2.  
+The robot is asked to move its end-effector to a target position in 3D space, but the code does **not** force the robot to keep a specific orientation.
+
+This is useful when:
+
+- the tool only needs to reach a point,
+- the wrist angle is not important,
+- full pose planning is too restrictive,
+- you want to simplify inverse kinematics and motion planning.
+
+---
+
+## Full Idea of the Program
+
+The program follows this sequence:
+
+1. Start a ROS 2 node.
+2. Create an action client for MoveIt’s `/move_action` server.
+3. Wait until the MoveIt action server becomes available.
+4. Build a motion planning request.
+5. Define a target position for the end-effector.
+6. Create a small box-shaped position constraint around that target.
+7. Send the goal asynchronously to MoveIt.
+8. Check whether the goal is accepted.
+9. Wait for the result.
+10. Print the result code and shut down.
+
+---
+
+## 1. Shebang Line
 
 ```python
-time.sleep(1.0)
+#!/usr/bin/env python3
 ```
 
-This adds a short delay after sending the trajectory for execution.
+This line tells the operating system to run the script using Python 3.
+
+It is important when you want to run the file directly from the terminal, for example:
+
+```bash
+./move_arm_position.py
+```
+
+If this line is missing, Linux may not know which interpreter should execute the script.
 
 ---
 
-### `import rclpy`
-This imports the ROS 2 Python client library.
+## 2. Importing ROS 2 and MoveIt Libraries
 
-It is required to:
-- initialise ROS 2
-- run ROS 2 nodes
-- shut down ROS 2 properly
+```python
+import rclpy
+from rclpy.node import Node
+from rclpy.action import ActionClient
+```
+
+### Explanation
+
+- `rclpy` is the ROS 2 Python client library.
+- `Node` is used to create a ROS 2 node.
+- `ActionClient` allows the node to communicate with an action server.
+
+In this program, the action server is MoveIt’s `/move_action` server, which handles planning requests.
 
 ---
 
-### `from rclpy.node import Node`
-This imports the ROS 2 `Node` class.
+## 3. Importing Message Types
 
-Your class will inherit from this so that it behaves like a ROS 2 node.
+```python
+from geometry_msgs.msg import PoseStamped
+from moveit_msgs.action import MoveGroup
+from moveit_msgs.msg import (
+    Constraints,
+    PositionConstraint,
+    MotionPlanRequest,
+    PlanningOptions,
+)
+from shape_msgs.msg import SolidPrimitive
+```
 
----
+### Explanation of each imported type
 
-### `from geometry_msgs.msg import PoseStamped`
-This imports the `PoseStamped` message type.
+#### `PoseStamped`
+Stores a pose together with a reference frame.
 
-A `PoseStamped` contains:
-- a header
-- a pose
+A pose includes:
 
-The pose contains:
 - position (`x`, `y`, `z`)
 - orientation (`x`, `y`, `z`, `w` quaternion)
 
-This is used to define the robot end-effector target pose.
+In this example, only the position part is used.
 
 ---
 
-### `from moveit.planning import MoveItPy`
-This imports the Python interface to MoveIt 2.
+#### `MoveGroup`
+This is the MoveIt action type used for planning and executing motion.
 
-It allows your program to:
-- connect to MoveIt
-- select a planning group
-- define a target
-- plan a path
-- execute the path
+It allows the node to send a motion goal to the MoveIt action server.
 
 ---
 
-## 2. Class Definition
+#### `Constraints`
+This is a container that holds one or more constraints for the planner.
 
-### `class MoveRobotNode(Node):`
-This creates a class named `MoveRobotNode`.
+Examples of possible constraints include:
 
-It inherits from `Node`, so it becomes a ROS 2 node.
+- position constraints
+- orientation constraints
+- joint constraints
 
-This is the main object-oriented part of the code.
-
-Instead of placing all logic in `main()`, the robot behaviour is grouped inside this class.
-
----
-
-## 3. Constructor
-
-### `def __init__(self):`
-This is the constructor method.
-
-It runs automatically when the object is created.
-
-Its job is to initialise the node and create the MoveIt interface.
+In this code, only a position constraint is used.
 
 ---
 
-### `super().__init__("move_robot_node")`
-This calls the parent `Node` constructor.
+#### `PositionConstraint`
+Defines where a specific robot link should be located.
 
-It creates a ROS 2 node with the name:
+Here, it is used to tell MoveIt where the end-effector should move.
+
+---
+
+#### `MotionPlanRequest`
+Holds the main planning request settings, such as:
+
+- planning group
+- planning time
+- number of planning attempts
+- goal constraints
+
+---
+
+#### `PlanningOptions`
+Contains optional planning or execution options.
+
+In this example, default planning options are used.
+
+---
+
+#### `SolidPrimitive`
+Defines a simple geometric region such as:
+
+- box
+- sphere
+- cylinder
+- cone
+
+This code uses a **box** to define the allowed target region.
+
+---
+
+## 4. Defining the Node Class
 
 ```python
-move_robot_node
+class MoveToPosition(Node):
 ```
 
-This is standard ROS 2 object-oriented syntax.
+This creates a custom ROS 2 node class called `MoveToPosition`.
+
+Because it inherits from `Node`, it can use ROS 2 features such as:
+
+- logging
+- actions
+- timers
+- publishers
+- subscribers
+
+This class contains all the logic for sending the robot arm goal.
 
 ---
 
-### `self.planning_group = "arm"`
-This stores the planning group name as an object variable.
-
-The planning group is the joint group that MoveIt will move.
-
-This must match your MoveIt configuration.
-
----
-
-### `self.base_frame = "base_link"`
-This stores the base reference frame.
-
-The target pose will be defined relative to this frame.
-
----
-
-### `self.end_effector_link = "link_ee"`
-This stores the link name of the end-effector.
-
-MoveIt will try to move this link to the target pose.
-
----
-
-### `self.get_logger().info("Initializing MoveItPy...")`
-This prints an informational message through the ROS 2 logger.
-
-Because this class inherits from `Node`, you can use:
+## 5. Constructor: Initialising the Node
 
 ```python
-self.get_logger()
+def __init__(self):
+    super().__init__('move_arm_position')
 ```
 
-instead of creating a separate logger manually.
+### Explanation
+
+This line creates the ROS 2 node and gives it the name:
+
+```text
+move_arm_position
+```
+
+This node name is what you would see if you run:
+
+```bash
+ros2 node list
+```
+
+Using a meaningful node name helps with debugging and system monitoring.
 
 ---
 
-### `self.robot = MoveItPy(node_name="moveit_py_node")`
-This creates the MoveItPy interface.
+## 6. Creating the Action Client
 
-MoveItPy is the Python connection to MoveIt 2.
+```python
+self._action_client = ActionClient(self, MoveGroup, '/move_action')
+```
 
-It is stored as an object variable so it can be reused by other methods.
+### Explanation
+
+This creates an action client that connects to:
+
+- **node**: `self`
+- **action type**: `MoveGroup`
+- **action name/topic**: `/move_action`
+
+This means the node can now send motion planning requests to MoveIt.
+
+### Why use an action?
+
+An action is useful when a task:
+
+- takes time,
+- may provide progress,
+- may succeed or fail later,
+- should not block the whole program.
+
+Motion planning and execution can take several seconds, so an action is appropriate.
 
 ---
-* * *
+
+## 7. Waiting for the MoveIt Action Server
+
+```python
+self.get_logger().info('Waiting for /move_action server...')
+self._action_client.wait_for_server()
+self.get_logger().info('Connected to /move_action')
+```
+
+### Explanation
+
+These lines do three things:
+
+1. Print a message to the terminal.
+2. Wait until the MoveIt action server becomes available.
+3. Print another message after the connection is successful.
+
+### Why is this necessary?
+
+If the node sends a goal before the action server is ready:
+
+- the request may fail,
+- the goal may not be sent properly,
+- the program may behave unpredictably.
+
+So this is a safety step.
+
+---
+
+## 8. Creating the Goal Message
+
+```python
+goal_msg = MoveGroup.Goal()
+```
+
+### Explanation
+
+This creates the main action goal message that will be sent to MoveIt.
+
+It is like a container that will hold:
+
+- the motion planning request,
+- the planning options.
+
+---
+
+## 9. Creating the Motion Planning Request
+
+```python
+request = MotionPlanRequest()
+request.group_name = 'arm'
+request.allowed_planning_time = 20.0
+request.num_planning_attempts = 20
+```
+
+### Detailed explanation
+
+#### `request = MotionPlanRequest()`
+Creates an empty planning request.
+
+---
+
+#### `request.group_name = 'arm'`
+Tells MoveIt which joint group to plan for.
+
+This must match the planning group name defined in your SRDF file.
+
+For example, if your MoveIt Setup Assistant created a planning group called `arm`, then this is correct.
+
+If the group name is wrong, planning will fail.
+
+---
+
+#### `request.allowed_planning_time = 20.0`
+Gives MoveIt up to **20 seconds** to find a solution.
+
+A larger value gives the planner more time, which can help if:
+
+- the robot has many joints,
+- the target is difficult to reach,
+- the environment is constrained.
+
+---
+
+#### `request.num_planning_attempts = 20`
+Allows the planner to try planning multiple times.
+
+This can improve the chance of success when the planner uses random sampling methods.
+
+---
+
+## 10. Creating the Target Pose
+
+```python
+target_pose = PoseStamped()
+target_pose.header.frame_id = 'base_link'
+```
+
+### Explanation
+
+This creates a target pose and sets the reference frame to `base_link`.
+
+That means the target position is interpreted relative to the robot base.
+
+### Why is the frame important?
+
+All target coordinates must be interpreted in some coordinate frame.
+
+Here, `base_link` means:
+
+- `x`, `y`, `z` are measured from the robot base,
+- the robot plans motion relative to that base frame.
+
+If you use the wrong frame, the robot may move to an unexpected location.
+
+---
+
+## 11. Setting the Target Position
+
+```python
+target_pose.pose.position.x = -0.20
+target_pose.pose.position.y = 1.0
+target_pose.pose.position.z = 0.2
+```
+
+### Explanation
+
+These values define the desired end-effector position.
+
+So the target point is:
+
+- **x = -0.20**
+- **y = 1.0**
+- **z = 0.2**
+
+### Important observation
+
+The code only sets the **position** values.  
+It does **not** set the orientation values.
+
+That means this is **not** a full pose goal.
+
+MoveIt only needs to place the end-effector at the correct location, and it may choose any valid orientation.
+
+---
+
+## 12. Creating the Position Constraint
+
+```python
+position_constraint = PositionConstraint()
+position_constraint.header = target_pose.header
+position_constraint.link_name = 'link_ee'
+```
+
+### Explanation
+
+This creates a constraint that applies to one robot link.
+
+#### `position_constraint.header = target_pose.header`
+Uses the same reference frame as the target pose.
+
+So the constraint is also defined relative to `base_link`.
+
+---
+
+#### `position_constraint.link_name = 'link_ee'`
+Tells MoveIt that the constraint applies to the end-effector link named `link_ee`.
+
+This must match your URDF link name.
+
+If your robot has a different end-effector link name, you must change it.
+
+Common examples include:
+
+- `ee_link`
+- `tool0`
+- `wrist_3_link`
+
+If this name is wrong, MoveIt may fail to plan correctly.
+
+---
+
+## 13. Creating the Constraint Region
+
+```python
+region = SolidPrimitive()
+region.type = SolidPrimitive.BOX
+region.dimensions = [0.05, 0.05, 0.05]
+```
+
+### Explanation
+
+This defines a **box-shaped region**.
+
+The box dimensions are:
+
+- 0.05 m in x
+- 0.05 m in y
+- 0.05 m in z
+
+So the allowed target region is a cube with 5 cm sides.
+
+### Why use a box instead of a single point?
+
+In real planning problems, requiring the end-effector to reach one exact mathematical point can be too strict.
+
+Using a small box gives the planner a little tolerance, which:
+
+- makes planning easier,
+- improves robustness,
+- is more realistic.
+
+So the robot only needs to place the end-effector **inside** that small region.
+
+---
 
 
 
