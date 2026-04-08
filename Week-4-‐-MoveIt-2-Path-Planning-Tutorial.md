@@ -310,90 +310,103 @@ gedit ~/ros2_ws/src/my_robot_moveit_py/my_robot_moveit_py/move_robot_arm_ros2.py
 ### 🧠 Code
 
 ```python
-import time
+#!/usr/bin/env python3
 
 import rclpy
 from rclpy.node import Node
+from rclpy.action import ActionClient
+
 from geometry_msgs.msg import PoseStamped
-from moveit.planning import MoveItPy
+from moveit_msgs.action import MoveGroup
+from moveit_msgs.msg import (
+    Constraints,
+    PositionConstraint,
+    MotionPlanRequest,
+    PlanningOptions,
+)
+from shape_msgs.msg import SolidPrimitive
 
 
-class MoveRobotNode(Node):
+class MoveToPosition(Node):
     def __init__(self):
-        super().__init__("move_robot_node")
+        super().__init__('move_arm_position')
 
-        self.planning_group = "arm"
-        self.base_frame = "base_link"
-        self.end_effector_link = "link_ee"
+        self._action_client = ActionClient(self, MoveGroup, '/move_action')
+        self.get_logger().info('Waiting for /move_action server...')
+        self._action_client.wait_for_server()
+        self.get_logger().info('Connected to /move_action')
 
-        self.get_logger().info("Initializing MoveItPy...")
-        self.robot = MoveItPy(node_name="moveit_py_node")
-        self.planning_component = self.robot.get_planning_component(self.planning_group)
+    def send_position_goal(self):
+        goal_msg = MoveGroup.Goal()
 
-    def create_pose_goal(self, x, y, z, qx=0.0, qy=0.0, qz=0.0, qw=1.0):
-        pose_goal = PoseStamped()
-        pose_goal.header.frame_id = self.base_frame
+        request = MotionPlanRequest()
+        request.group_name = 'arm'
+        request.allowed_planning_time = 20.0
+        request.num_planning_attempts = 20
 
-        pose_goal.pose.position.x = x
-        pose_goal.pose.position.y = y
-        pose_goal.pose.position.z = z
+        target_pose = PoseStamped()
+        target_pose.header.frame_id = 'base_link'
 
-        pose_goal.pose.orientation.x = qx
-        pose_goal.pose.orientation.y = qy
-        pose_goal.pose.orientation.z = qz
-        pose_goal.pose.orientation.w = qw
+        # Small move from your initial position
+        target_pose.pose.position.x = -0.20
+        target_pose.pose.position.y = 1.0
+        target_pose.pose.position.z = 0.2
 
-        return pose_goal
+        position_constraint = PositionConstraint()
+        position_constraint.header = target_pose.header
+        position_constraint.link_name = 'link_ee'
 
-    def set_start_state(self):
-        self.get_logger().info("Setting start state to current state...")
-        self.planning_component.set_start_state_to_current_state()
+        region = SolidPrimitive()
+        region.type = SolidPrimitive.BOX
+        region.dimensions = [0.05, 0.05, 0.05]
 
-    def set_pose_goal(self, pose_goal):
-        self.get_logger().info("Setting pose goal...")
-        self.planning_component.set_goal_state(
-            pose_stamped_msg=pose_goal,
-            pose_link=self.end_effector_link,
+        position_constraint.constraint_region.primitives.append(region)
+        position_constraint.constraint_region.primitive_poses.append(target_pose.pose)
+        position_constraint.weight = 1.0
+
+        constraints = Constraints()
+        constraints.position_constraints.append(position_constraint)
+
+        request.goal_constraints = [constraints]
+        goal_msg.request = request
+        goal_msg.planning_options = PlanningOptions()
+
+        self.get_logger().info(
+            f"Sending position-only goal to "
+            f"x={target_pose.pose.position.x}, "
+            f"y={target_pose.pose.position.y}, "
+            f"z={target_pose.pose.position.z}"
         )
 
-    def plan_and_execute(self):
-        self.get_logger().info("Planning trajectory...")
-        plan_result = self.planning_component.plan()
+        future = self._action_client.send_goal_async(goal_msg)
+        future.add_done_callback(self.goal_response_callback)
 
-        if not plan_result:
-            self.get_logger().error("Planning failed")
-            return False
+    def goal_response_callback(self, future):
+        goal_handle = future.result()
 
-        self.get_logger().info("Executing trajectory...")
-        self.robot.execute(plan_result.trajectory, controllers=[])
-        time.sleep(1.0)
-        return True
+        if not goal_handle.accepted:
+            self.get_logger().error('Goal rejected')
+            rclpy.shutdown()
+            return
 
-    def move_to_pose(self, x, y, z, qx=0.0, qy=0.0, qz=0.0, qw=1.0):
-        self.set_start_state()
-        pose_goal = self.create_pose_goal(x, y, z, qx, qy, qz, qw)
-        self.set_pose_goal(pose_goal)
-        success = self.plan_and_execute()
+        self.get_logger().info('Goal accepted')
+        result_future = goal_handle.get_result_async()
+        result_future.add_done_callback(self.result_callback)
 
-        if success:
-            self.get_logger().info("Motion complete")
-        else:
-            self.get_logger().error("Motion failed")
-
-        return success
+    def result_callback(self, future):
+        result = future.result().result
+        self.get_logger().info(f"Result error code: {result.error_code.val}")
+        rclpy.shutdown()
 
 
 def main(args=None):
     rclpy.init(args=args)
-
-    node = MoveRobotNode()
-    node.move_to_pose(0.30, 0.10, 0.25)
-
-    node.destroy_node()
-    rclpy.shutdown()
+    node = MoveToPosition()
+    node.send_position_goal()
+    rclpy.spin(node)
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     main()
 ```
 
@@ -409,26 +422,26 @@ gedit ~/ros2_ws/src/my_robot_moveit_py/setup.py
 
 ```python
 from setuptools import find_packages, setup
-from glob import glob
 import os
+from glob import glob
 
 package_name = 'my_robot_moveit_py'
 
 setup(
     name=package_name,
     version='0.0.0',
-    packages=find_packages(),
+    packages=find_packages(exclude=['test']),
     data_files=[
         ('share/ament_index/resource_index/packages',
-            ['resource/' + package_name]),
+         ['resource/' + package_name]),
         ('share/' + package_name, ['package.xml']),
-        (os.path.join('share', package_name, 'launch'), glob('launch/*.launch.py')),
+        (os.path.join('share', package_name, 'launch'), glob('launch/*.py')),
     ],
     install_requires=['setuptools'],
     zip_safe=True,
-    maintainer='root',
-    maintainer_email='root@todo.todo',
-    description='MoveIt 2 Python path planning package',
+    maintainer='Your Name',
+    maintainer_email='you@example.com',
+    description='Python MoveIt control for custom robotic arm',
     license='Apache-2.0',
     tests_require=['pytest'],
     entry_points={
