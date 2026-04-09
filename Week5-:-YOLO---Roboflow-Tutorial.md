@@ -139,53 +139,26 @@ Your best model is usually here:
 /content/runs/detect/colab_training/<"datasetname">/weights/best.pt
 ```
 
-Check it with:
 
-```python
-import os
-print(os.path.exists('/content/colab_training/robot_detector/weights/best.pt'))
-```
 
 ---
 
 ### Step 7: Download best.pt to your computer
 
-```python
-from google.colab import files
-files.download('/content/colab_training/robot_detector/weights/best.pt')
-```
-
+Find the best.pt file in colab , right click and download.
 This downloads the trained model from Colab to your host machine.
 
 ---
 
-## Part 3: Move the model into VirtualBox
+## Part 3: Move the model into Ubuntu Machine
 
-Now copy `best.pt` into your Ubuntu VM.
+Now copy `best.pt` into your Ubuntu. Also, download a few images from the test dataset for testing
 
-### Option A: VirtualBox Shared Folder
 
-Put `best.pt` in a shared folder on the host.
 
-Example inside Ubuntu:
+Copy the model into your home folder on the Ubuntu machine
 
-```bash
-cd /media
-ls
-```
 
-Your shared folder may appear there, or in:
-
-```bash
-/media/sf_shared
-```
-
-Copy the model into your ROS 2 workspace:
-
-```bash
-mkdir -p ~/ros2_ws/src/yolo_ros/models
-cp /media/sf_shared/best.pt ~/ros2_ws/src/yolo_ros/models/
-```
 
 ### Option B: Drag and drop or USB
 
