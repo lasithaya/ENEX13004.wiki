@@ -148,12 +148,9 @@ print(os.path.exists('/content/colab_training/robot_detector/weights/best.pt'))
 
 ### Step 7: Download best.pt to your computer
 
-```python
-from google.colab import files
-files.download('/content/colab_training/robot_detector/weights/best.pt')
-```
+Find the best.pt file, right-click on it and download it. Also, download a few test images to test it on the local machine.
 
-This downloads the trained model from Colab to your host machine.
+Then copy these files to the home folder of the Ubuntu machine.
 
 ---
 
@@ -162,13 +159,8 @@ This downloads the trained model from Colab to your host machine.
 
 
 
-
-
-
-
-
-
 ## Part 3: Local Setup
+In your Ubuntu machine, do these
 
 ### Install dependencies
 ```bash
@@ -177,6 +169,8 @@ sudo apt install python3-venv python3-pip python3-opencv
 ```
 
 ### Create environment
+Ultralytics is the Python package that we are using. It's not compatible with the ROS Python version. Therefore, we will create a separate environment to test it.
+
 ```bash
 python3 -m venv ~/ultralytics_env
 source ~/ultralytics_env/bin/activate
@@ -186,6 +180,12 @@ pip install ultralytics
 ---
 
 ## Part 4: Python Detection Script
+Create the following detection script in the home folder, inside the environment that was created earlier
+
+```bash
+gedit yolo_test.py
+
+
 
 ```python
 from ultralytics import YOLO
