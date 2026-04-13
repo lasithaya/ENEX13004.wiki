@@ -59,44 +59,8 @@ burger
 
 ---
 
-# 3. Launch TurtleBot3 in RViz2
 
-The TurtleBot3 fake node allows the robot model to be displayed in **RViz2** and controlled without a full physics simulation.
-
-Run:
-
-```bash
-ros2 launch turtlebot3_fake_node turtlebot3_fake_node.launch.py
-```
-
-This launches the TurtleBot3 model in RViz2.
-
-You should see the robot model appear in the RViz2 window.
-
-This model is generated from the robot's **URDF**, similar to how robotic arms are visualised from URDF descriptions.
-
----
-
-# 4. Control the Robot with the Keyboard
-
-Open a **new terminal** and run:
-
-```bash
-ros2 run turtlebot3_teleop teleop_keyboard
-```
-
-You can control the robot using the keyboard.
-
-Common keys:
-- `w` / `x` : increase / decrease linear velocity
-- `a` / `d` : increase / decrease angular velocity
-- `space` or `s` : stop
-
-As the robot moves, observe the robot pose and odometry updates in RViz2.
-
----
-
-# 5. Launch TurtleBot3 in Gazebo
+# 3. Launch TurtleBot3 in Gazebo
 
 Now let us run TurtleBot3 in the Gazebo simulation environment.
 
@@ -112,7 +76,7 @@ Gazebo is a physics-based simulator, so the robot can move with realistic motion
 
 ---
 
-# 6. Drive the Robot in Gazebo
+# 4. Drive the Robot in Gazebo
 
 Open another terminal and run:
 
@@ -131,7 +95,7 @@ You should now see the robot moving in Gazebo.
 
 ---
 
-# 7. Launch the TurtleBot3 World
+# 5. Launch the TurtleBot3 World
 
 After testing the empty world, you can launch TurtleBot3 in a more interesting simulation map.
 
@@ -157,7 +121,7 @@ ros2 run turtlebot3_teleop teleop_keyboard
 
 ---
 
-# 8. Visualise Laser Scan Data in RViz2
+# 6. Visualise Laser Scan Data in RViz2
 
 To see laser scanner data, launch the TurtleBot3 world first if it is not already running:
 
@@ -183,7 +147,7 @@ As the robot moves, the laser scan pattern changes according to the surrounding 
 
 ---
 
-# 9. Moving TurtleBot3 Autonomously Using Python in ROS 2 Jazzy
+# 7. Moving TurtleBot3 Autonomously Using Python in ROS 2 Jazzy
 
 In this section, we will create a Python ROS 2 node that:
 - subscribes to `/scan`
@@ -201,7 +165,7 @@ cd ~/ros2_ws/src
 
 ---
 
-# 10. Create a Python Package
+# 8. Create a Python Package
 
 Create a new ROS 2 Python package:
 
@@ -213,7 +177,7 @@ This creates a package named `turtlebot3_move`.
 
 ---
 
-# 11. Create the Python Node
+# 9. Create the Python Node
 
 Go into the package folder:
 
@@ -288,17 +252,8 @@ if __name__ == '__main__':
 
 ---
 
-# 12. Make the File Executable
 
-Run:
-
-```bash
-chmod +x ~/ros2_ws/src/turtlebot3_move/turtlebot3_move/autonomous_turtlebot.py
-```
-
----
-
-# 13. Update `setup.py`
+# 10. Update `setup.py`
 
 Open the `setup.py` file in:
 
@@ -334,7 +289,7 @@ setup(
 
 ---
 
-# 14. Build the Package
+# 11. Build the Package
 
 Go back to your workspace root and build:
 
@@ -351,7 +306,7 @@ source ~/ros2_ws/install/setup.bash
 
 ---
 
-# 15. Run the Simulation
+# 12. Run the Simulation
 
 Launch the TurtleBot3 world:
 
@@ -361,7 +316,7 @@ ros2 launch turtlebot3_gazebo turtlebot3_world.launch.py
 
 ---
 
-# 16. Run the Autonomous Node
+# 13. Run the Autonomous Node
 
 Open a new terminal, source the workspace, and run:
 
@@ -378,7 +333,7 @@ This simple program demonstrates obstacle avoidance using LiDAR data in ROS 2 Ja
 
 ---
 
-# 17. How the Code Works
+# 14. How the Code Works
 
 ## Subscriber
 The node subscribes to:
@@ -410,7 +365,7 @@ The code checks:
 
 ---
 
-# 18. Summary
+# 15. Summary
 
 In this tutorial, you learned how to:
 - install TurtleBot3 packages in ROS 2 Jazzy using `apt install`
@@ -426,7 +381,7 @@ This is a good starting point for mobile robot programming with ROS 2 Jazzy.
 
 ---
 
-# 19. Useful Commands Summary
+# 16. Useful Commands Summary
 
 ## Install TurtleBot3 packages
 ```bash
