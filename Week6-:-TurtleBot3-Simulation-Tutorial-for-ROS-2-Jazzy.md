@@ -203,41 +203,61 @@ Paste the following code into that file.
 ```python
 #!/usr/bin/env python3
 
+import math
 import rclpy
 from rclpy.node import Node
 from sensor_msgs.msg import LaserScan
-from geometry_msgs.msg import Twist
+from geometry_msgs.msg import TwistStamped
 
 
 class ObstacleAvoidance(Node):
     def __init__(self):
         super().__init__('obstacle_avoidance')
 
-        self.publisher = self.create_publisher(Twist, '/cmd_vel', 10)
+        self.publisher_ = self.create_publisher(TwistStamped, '/cmd_vel', 10)
         self.subscription = self.create_subscription(
             LaserScan,
             '/scan',
-            self.callback,
+            self.scan_callback,
             10
         )
 
         self.get_logger().info('Obstacle avoidance node has started.')
 
-    def callback(self, msg):
-        front = msg.ranges[0]
-        left = msg.ranges[15]
-        right = msg.ranges[345]
+    def get_sector_min(self, ranges):
+        valid_ranges = [r for r in ranges if not math.isinf(r) and not math.isnan(r)]
+        if not valid_ranges:
+            return float('inf')
+        return min(valid_ranges)
 
-        cmd = Twist()
+    def scan_callback(self, msg):
+        front_ranges = list(msg.ranges[0:20]) + list(msg.ranges[-20:])
+        left_ranges = list(msg.ranges[30:90])
+        right_ranges = list(msg.ranges[-90:-30])
 
-        if front > 0.5 and left > 0.5 and right > 0.5:
-            cmd.linear.x = 0.2
-            cmd.angular.z = 0.0
+        front = self.get_sector_min(front_ranges)
+        left = self.get_sector_min(left_ranges)
+        right = self.get_sector_min(right_ranges)
+
+        cmd = TwistStamped()
+        cmd.header.stamp = self.get_clock().now().to_msg()
+        cmd.header.frame_id = 'base_link'
+
+        if front > 0.5:
+            cmd.twist.linear.x = 0.15
+            cmd.twist.angular.z = 0.0
         else:
-            cmd.linear.x = 0.0
-            cmd.angular.z = 0.5
+            cmd.twist.linear.x = 0.0
+            if left > right:
+                cmd.twist.angular.z = 0.6
+            else:
+                cmd.twist.angular.z = -0.6
 
-        self.publisher.publish(cmd)
+        self.publisher_.publish(cmd)
+
+        self.get_logger().info(
+            f'front: {front:.2f}, left: {left:.2f}, right: {right:.2f}'
+        )
 
 
 def main(args=None):
