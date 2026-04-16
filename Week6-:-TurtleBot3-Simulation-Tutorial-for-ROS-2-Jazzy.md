@@ -135,6 +135,13 @@ Then open another terminal and run RViz2 if needed:
 rviz2
 ```
 
+In RVIZ2, set Fixed frame to Odometry frame
+```bash
+odom
+```
+You can also add the RobotModel, Axes, and Odometry Plugin to visualise the actual robot, and see all the axes locations.
+
+
 In RViz2, add a **LaserScan** display and set the topic to:
 
 ```bash
