@@ -195,7 +195,7 @@ cd ~/ros2_ws/src/turtlebot3_move/turtlebot3_move
 Create a file called:
 
 ```bash
-autonomous_turtlebot.py
+gedit autonomous_turtlebot.py
 ```
 
 Paste the following code into that file.
@@ -265,25 +265,30 @@ if __name__ == '__main__':
 Open the `setup.py` file in:
 
 ```bash
-~/ros2_ws/src/turtlebot3_move/setup.py
+gedit ~/ros2_ws/src/turtlebot3_move/setup.py
 ```
 
 Replace it with the following:
 
 ```python
-from setuptools import setup
+from setuptools import find_packages, setup
 
 package_name = 'turtlebot3_move'
 
 setup(
     name=package_name,
     version='0.0.0',
-    packages=[package_name],
+    packages=find_packages(exclude=['test']),
+    data_files=[
+        ('share/ament_index/resource_index/packages',
+            ['resource/' + package_name]),
+        ('share/' + package_name, ['package.xml']),
+    ],
     install_requires=['setuptools'],
     zip_safe=True,
     maintainer='your_name',
     maintainer_email='your_email@example.com',
-    description='Autonomous TurtleBot3 obstacle avoidance for ROS 2 Jazzy',
+    description='TurtleBot3 movement package',
     license='Apache License 2.0',
     tests_require=['pytest'],
     entry_points={
