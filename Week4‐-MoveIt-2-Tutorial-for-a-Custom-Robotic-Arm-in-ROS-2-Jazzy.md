@@ -140,8 +140,9 @@ sudo apt install ros-jazzy-moveit-setup-assistant
 sudo apt install ros-jazzy-joint-state-publisher-gui
 sudo apt install ros-jazzy-robot-state-publisher
 sudo apt install ros-jazzy-xacro
-sudo apt install ros-jazzy-pilz-industrial-motion-planner
 sudo apt install ros-jazzy-moveit-planners-stomp
+sudo apt install ros-jazzy-pilz-industrial-motion-planner
+
 ```
 
 ### Why these packages are needed
