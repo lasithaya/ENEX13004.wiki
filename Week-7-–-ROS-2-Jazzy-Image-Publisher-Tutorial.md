@@ -1,12 +1,15 @@
-# Week 7 – ROS 2 Jazzy Image Publisher Tutorial
+# Week 3 – ROS 2 Jazzy Image File Publisher Tutorial
 
-This tutorial is an updated **ROS 2 Jazzy** version of the original Image Publisher tutorial.
+This tutorial shows how to create a ROS 2 Jazzy Python node that reads an image file from your computer and publishes it as a ROS 2 image topic.
+
 Students will learn how to:
 
 - Create a ROS 2 Python package
-- Publish images using `sensor_msgs/msg/Image`
-- Convert OpenCV images to ROS image messages using `cv_bridge`
-- View published images in ROS tools
+- Add an image file to a ROS 2 package
+- Read an image file using OpenCV
+- Convert an OpenCV image into a ROS 2 `sensor_msgs/msg/Image` message
+- Publish the image to a ROS 2 topic
+- View the published image using `rqt_image_view`
 
 ---
 
@@ -14,33 +17,36 @@ Students will learn how to:
 
 By completing this tutorial, you will be able to:
 
-- Understand image topics in ROS 2
-- Publish images from a webcam or image file
-- Use OpenCV with ROS 2
-- Visualise image topics using `rqt_image_view`
+- Understand how image topics work in ROS 2
+- Read image files using OpenCV
+- Publish image data using ROS 2 Python
+- Use `cv_bridge` to convert OpenCV images into ROS 2 image messages
+- Visualise image topics using ROS 2 tools
 
 ---
 
 # Step 1: Install Required Packages
 
-Open terminal:
+Open a terminal and install the required packages:
 
 ```bash
 sudo apt update
 sudo apt install ros-jazzy-cv-bridge
 sudo apt install ros-jazzy-image-tools
+sudo apt install ros-jazzy-rqt-image-view
 sudo apt install python3-opencv
 ```
 
 ### What these packages do
 
-- **cv_bridge** → converts OpenCV images into ROS image messages
-- **image_tools** → useful ROS image utilities
-- **OpenCV** → image processing library
+- **cv_bridge** converts OpenCV images into ROS 2 image messages.
+- **image_tools** provides useful ROS 2 image utilities.
+- **rqt_image_view** allows you to view image topics.
+- **OpenCV** is used to read and process image files.
 
 ---
 
-# Step 2: Create Python Package
+# Step 2: Create a ROS 2 Python Package
 
 This tutorial assumes that you already have a ROS 2 workspace called `ros2_ws`.
 
@@ -50,17 +56,13 @@ Move into the `src` folder of your existing workspace:
 cd ~/ros2_ws/src
 ```
 
-Now create a new ROS 2 Python package:
-
----
-
-# Step 3: Create Python Package
+Create a new ROS 2 Python package:
 
 ```bash
 ros2 pkg create --build-type ament_python image_publisher_pkg
 ```
 
-This creates:
+This creates a package with the following basic structure:
 
 ```bash
 image_publisher_pkg/
@@ -72,28 +74,75 @@ image_publisher_pkg/
 
 ---
 
-# Step 4: Create Python Script
+# Step 3: Add an Image File to the Package
 
-Move into package folder:
+Move into the package folder:
+
+```bash
+cd ~/ros2_ws/src/image_publisher_pkg
+```
+
+Create a folder called `images`:
+
+```bash
+mkdir images
+```
+
+Copy an image file into this folder.
+
+For example, if your image is in the Downloads folder:
+
+```bash
+cp ~/Downloads/test_image.jpg ~/ros2_ws/src/image_publisher_pkg/images/test_image.jpg
+```
+
+Your package should now look like this:
+
+```bash
+image_publisher_pkg/
+├── images/
+│   └── test_image.jpg
+├── image_publisher_pkg/
+│   └── __init__.py
+├── package.xml
+├── setup.py
+└── setup.cfg
+```
+
+The Python node will read `test_image.jpg` and publish it as a ROS 2 image topic.
+
+---
+
+# Step 4: Create the Python Script
+
+Move into the Python module folder:
 
 ```bash
 cd ~/ros2_ws/src/image_publisher_pkg/image_publisher_pkg
 ```
 
-Create script:
+Create a Python file:
 
 ```bash
-gedit image_publisher.py
+touch image_publisher.py
 ```
 
+Open the file in VS Code:
 
+```bash
+code image_publisher.py
+```
 
 ---
 
-# Step 5: Add Image Publisher Code
+# Step 5: Add the Image Publisher Code
+
+Copy the following code into `image_publisher.py`:
 
 ```python
 #!/usr/bin/env python3
+
+import os
 
 import rclpy
 from rclpy.node import Node
@@ -105,23 +154,32 @@ import cv2
 class ImagePublisher(Node):
 
     def __init__(self):
-        super().__init__('image_publisher')
+        super().__init__('image_file_publisher')
 
         self.publisher_ = self.create_publisher(Image, 'camera/image', 10)
-        self.timer = self.create_timer(0.1, self.publish_image)
+        self.timer = self.create_timer(1.0, self.publish_image)
 
         self.bridge = CvBridge()
-        self.cap = cv2.VideoCapture(0)
 
-        self.get_logger().info("Image publisher started...")
+        self.image_path = os.path.expanduser(
+            '~/ros2_ws/src/image_publisher_pkg/images/test_image.jpg'
+        )
+
+        self.image = cv2.imread(self.image_path)
+
+        if self.image is None:
+            self.get_logger().error(f'Could not read image file: {self.image_path}')
+        else:
+            self.get_logger().info(f'Image loaded successfully: {self.image_path}')
 
     def publish_image(self):
-        ret, frame = self.cap.read()
+        if self.image is None:
+            self.get_logger().error('No image available to publish')
+            return
 
-        if ret:
-            msg = self.bridge.cv2_to_imgmsg(frame, encoding='bgr8')
-            self.publisher_.publish(msg)
-            self.get_logger().info("Publishing image frame")
+        msg = self.bridge.cv2_to_imgmsg(self.image, encoding='bgr8')
+        self.publisher_.publish(msg)
+        self.get_logger().info('Publishing image file')
 
 
 def main(args=None):
@@ -143,102 +201,112 @@ if __name__ == '__main__':
 
 # Step 6: Detailed Code Explanation
 
-This section explains the Python code in detail so that you understand how the image publisher node works.
-
----
-
 ## 1. Shebang Line
 
 ```python
 #!/usr/bin/env python3
 ```
 
-This line tells Ubuntu to run the file using Python 3 when the script is executed directly.
+This line tells Ubuntu to use Python 3 when running the script directly.
 
-Although ROS 2 normally runs the script through `ros2 run`, it is still good practice to include this line at the top of Python ROS nodes.
+Although ROS 2 usually runs the file through `ros2 run`, this line is still good practice for Python ROS 2 nodes.
 
 ---
 
-## 2. Import ROS 2 Python Library
+## 2. Import the `os` Library
+
+```python
+import os
+```
+
+The `os` library is used to work with file paths.
+
+In this tutorial, it is used to expand the `~` symbol into the full home directory path.
+
+For example:
+
+```bash
+~/ros2_ws
+```
+
+may become:
+
+```bash
+/home/student/ros2_ws
+```
+
+This makes the image file path easier to write.
+
+---
+
+## 3. Import ROS 2 Python Library
 
 ```python
 import rclpy
 ```
 
-`rclpy` is the main Python client library for ROS 2.
+`rclpy` is the main Python library for ROS 2.
 
-It provides the functions needed to:
+It allows the program to:
 
-- Start a ROS 2 Python program
+- Initialise ROS 2
 - Create ROS 2 nodes
-- Run the node
-- Shut down the node safely
+- Keep nodes running
+- Shut down ROS 2 safely
 
-The program later uses:
-
-```python
-rclpy.init()
-rclpy.spin(node)
-rclpy.shutdown()
-```
+The program uses `rclpy` in the `main()` function.
 
 ---
 
-## 3. Import the Node Class
+## 4. Import the Node Class
 
 ```python
 from rclpy.node import Node
 ```
 
-In ROS 2, a node is an independent program that performs a specific task.
+A ROS 2 node is an independent program that performs a specific task.
 
-In this tutorial, the node is responsible for capturing images from a webcam and publishing them to a ROS 2 topic.
+In this tutorial, the node reads an image file and publishes it to a topic.
 
-The class `ImagePublisher` inherits from `Node`, which means it becomes a ROS 2 node.
+The class `ImagePublisher` inherits from `Node`, which gives it ROS 2 node functionality.
 
 ---
 
-## 4. Import the Image Message Type
+## 5. Import the Image Message Type
 
 ```python
 from sensor_msgs.msg import Image
 ```
 
-ROS 2 uses message types to send data between nodes.
+ROS 2 sends data using message types.
 
 Images are sent using the `Image` message type from the `sensor_msgs` package.
 
-This message type stores information such as:
+This message type stores image information such as:
 
-- Image height
-- Image width
+- Width
+- Height
+- Encoding
 - Pixel data
-- Encoding format
-- Header timestamp
-
-The topic published in this tutorial uses this message type.
+- Timestamp information
 
 ---
 
-## 5. Import CvBridge
+## 6. Import CvBridge
 
 ```python
 from cv_bridge import CvBridge
 ```
 
-OpenCV images and ROS 2 image messages use different data formats.
+OpenCV images and ROS 2 image messages use different formats.
 
-`CvBridge` is used to convert between these two formats.
+`CvBridge` converts images between these formats.
 
-In this tutorial, it converts an OpenCV webcam frame into a ROS 2 image message using:
-
-```python
-self.bridge.cv2_to_imgmsg(frame, encoding='bgr8')
-```
+In this tutorial, it converts an OpenCV image into a ROS 2 image message.
 
 ---
 
-## 6. Import OpenCV
+## 7. Import OpenCV
 
 ```python
 import cv2
@@ -246,62 +314,58 @@ import cv2
 
 OpenCV is a computer vision library.
 
-In this tutorial, OpenCV is used to access the webcam and capture image frames.
-
-The function used for webcam access is:
+Here, OpenCV is used to read the image file from the computer using:
 
 ```python
-cv2.VideoCapture(0)
+cv2.imread(self.image_path)
 ```
 
 ---
 
-## 7. Create the Image Publisher Class
+## 8. Create the Image Publisher Class
 
 ```python
 class ImagePublisher(Node):
 ```
 
-This creates a new Python class called `ImagePublisher`.
+This creates a Python class called `ImagePublisher`.
 
-The class inherits from `Node`, so it receives ROS 2 node functionality.
-
-This means the class can:
-
-- Create publishers
-- Create timers
-- Use ROS 2 logging
-- Communicate with other ROS 2 nodes
+Because it inherits from `Node`, this class can create ROS 2 publishers, timers, and log messages.
 
 ---
 
-## 8. Constructor Method
+## 9. Constructor Method
 
 ```python
 def __init__(self):
 ```
 
-The constructor runs automatically when an object of the class is created.
+The constructor runs automatically when the node object is created.
 
-It is used to initialise the node, publisher, timer, webcam, and image converter.
+It is used to set up:
+
+- The node name
+- The publisher
+- The timer
+- The image converter
+- The image file path
+- The image data
 
 ---
 
-## 9. Initialise the ROS 2 Node
+## 10. Initialise the Node
 
 ```python
-super().__init__('image_publisher')
+super().__init__('image_file_publisher')
 ```
 
-This line initialises the parent `Node` class.
-
-The name of the node is:
+This initialises the ROS 2 node and gives it the name:
 
 ```bash
-image_publisher
+image_file_publisher
 ```
 
-You can see this node name later using:
+You can check the node name while it is running using:
 
 ```bash
 ros2 node list
@@ -309,19 +373,13 @@ ros2 node list
 
 ---
 
-## 10. Create the Image Publisher
+## 11. Create the Publisher
 
 ```python
 self.publisher_ = self.create_publisher(Image, 'camera/image', 10)
 ```
 
-This line creates a ROS 2 publisher.
-
-The publisher sends messages of type:
-
-```python
-Image
-```
+This creates a publisher that sends `Image` messages.
 
 The topic name is:
 
@@ -331,27 +389,25 @@ The topic name is:
 
 The number `10` is the queue size.
 
-The queue stores messages temporarily if the subscriber cannot process them immediately.
-
-A queue size of `10` is commonly used in simple ROS 2 examples.
+The queue temporarily stores messages if subscribers cannot process them immediately.
 
 ---
 
-## 11. Create a Timer
+## 12. Create the Timer
 
 ```python
-self.timer = self.create_timer(0.1, self.publish_image)
+self.timer = self.create_timer(1.0, self.publish_image)
 ```
 
-This line creates a timer that calls the function `publish_image()` every `0.1` seconds.
+This creates a timer that calls `publish_image()` every `1.0` second.
 
-This means the node attempts to publish images at approximately 10 frames per second.
+Therefore, the same image file is published once per second.
 
-The timer is important because it repeatedly runs the image publishing function without using a manual loop.
+The timer removes the need to write a manual `while` loop.
 
 ---
 
-## 12. Create CvBridge Object
+## 13. Create the CvBridge Object
 
 ```python
 self.bridge = CvBridge()
@@ -359,49 +415,76 @@ self.bridge = CvBridge()
 
 This creates a `CvBridge` object.
 
-The object is stored as `self.bridge` so it can be used inside other methods of the class.
-
-It is used later to convert the OpenCV image frame into a ROS 2 image message.
+The object is stored as `self.bridge` so it can be used later in the `publish_image()` function.
 
 ---
 
-## 13. Open the Webcam
+## 14. Define the Image File Path
 
 ```python
-self.cap = cv2.VideoCapture(0)
+self.image_path = os.path.expanduser(
+    '~/ros2_ws/src/image_publisher_pkg/images/test_image.jpg'
+)
 ```
 
-This line opens the default webcam.
+This stores the location of the image file.
 
-The number `0` means the first available camera device.
+The expected image location is:
 
-On most laptops, this is the built-in webcam.
+```bash
+~/ros2_ws/src/image_publisher_pkg/images/test_image.jpg
+```
 
-If you are using an external USB camera, it may sometimes appear as camera index `1` instead of `0`.
+If your image has a different filename, update this line.
 
-Example:
+For example:
 
 ```python
-self.cap = cv2.VideoCapture(1)
+self.image_path = os.path.expanduser(
+    '~/ros2_ws/src/image_publisher_pkg/images/robot.png'
+)
 ```
-
-In VirtualBox, webcam access may require enabling USB camera passthrough.
 
 ---
 
-## 14. Display a Startup Message
+## 15. Read the Image File
 
 ```python
-self.get_logger().info("Image publisher started...")
+self.image = cv2.imread(self.image_path)
 ```
 
-This line prints a message in the terminal when the node starts.
+This line reads the image using OpenCV.
 
-ROS 2 logging is preferred over normal `print()` statements because it integrates with ROS debugging tools.
+If the image is successfully loaded, the image data is stored in:
+
+```python
+self.image
+```
+
+If the file path is wrong or the image does not exist, `cv2.imread()` returns `None`.
 
 ---
 
-## 15. Image Publishing Function
+## 16. Check Whether the Image Loaded Correctly
+
+```python
+if self.image is None:
+    self.get_logger().error(f'Could not read image file: {self.image_path}')
+else:
+    self.get_logger().info(f'Image loaded successfully: {self.image_path}')
+```
+
+This checks whether the image was loaded successfully.
+
+If the image cannot be read, an error message is displayed.
+
+If the image is loaded correctly, a success message is displayed.
+
+This helps students identify file path or filename errors.
+
+---
+
+## 17. Image Publishing Function
 
 ```python
 def publish_image(self):
@@ -411,64 +494,35 @@ This function is called repeatedly by the timer.
 
 Its job is to:
 
-- Capture one frame from the webcam
-- Convert the frame to a ROS 2 image message
-- Publish the image message
+- Check whether an image is available
+- Convert the image into a ROS 2 message
+- Publish the message to the image topic
 
 ---
 
-## 16. Read a Frame from the Camera
+## 18. Check Whether an Image Is Available
 
 ```python
-ret, frame = self.cap.read()
+if self.image is None:
+    self.get_logger().error('No image available to publish')
+    return
 ```
 
-This line captures one image frame from the webcam.
+This prevents the node from publishing an empty image.
 
-It returns two values:
-
-```python
-ret
-```
-
-`ret` is a Boolean value.
-
-- `True` means the image was captured successfully
-- `False` means the image was not captured
-
-```python
-frame
-```
-
-`frame` contains the actual image captured by OpenCV.
+If the image was not loaded correctly, the function exits using `return`.
 
 ---
 
-## 17. Check Whether the Frame Was Captured
+## 19. Convert OpenCV Image to ROS 2 Image Message
 
 ```python
-if ret:
+msg = self.bridge.cv2_to_imgmsg(self.image, encoding='bgr8')
 ```
 
-This checks whether the camera successfully returned an image.
+This converts the OpenCV image into a ROS 2 image message.
 
-The image is only converted and published if `ret` is `True`.
-
-This prevents the program from trying to publish an empty image.
-
----
-
-## 18. Convert OpenCV Image to ROS 2 Image Message
-
-```python
-msg = self.bridge.cv2_to_imgmsg(frame, encoding='bgr8')
-```
-
-This line converts the OpenCV image into a ROS 2 image message.
-
-OpenCV normally stores colour images in BGR format.
-
-Therefore, the encoding is set to:
+The encoding is set to:
 
 ```python
 bgr8
@@ -479,59 +533,55 @@ This means:
 - `b` = blue channel
 - `g` = green channel
 - `r` = red channel
-- `8` = 8 bits per colour channel
+- `8` = 8 bits per channel
 
-The converted message is stored in the variable `msg`.
+OpenCV uses BGR colour order by default, so `bgr8` is suitable here.
 
 ---
 
-## 19. Publish the Image Message
+## 20. Publish the Image Message
 
 ```python
 self.publisher_.publish(msg)
 ```
 
-This sends the image message to the topic:
+This publishes the image message to:
 
 ```bash
 /camera/image
 ```
 
-Any ROS 2 node that subscribes to `/camera/image` can receive this image stream.
+Any ROS 2 node that subscribes to this topic can receive the image.
 
-For example, `rqt_image_view` can subscribe to this topic and display the image.
+For example, `rqt_image_view` can display this image topic.
 
 ---
 
-## 20. Print a Publishing Message
+## 21. Print a Publishing Message
 
 ```python
-self.get_logger().info("Publishing image frame")
+self.get_logger().info('Publishing image file')
 ```
 
-This line prints a message each time an image frame is published.
+This prints a message each time the image is published.
 
-This is useful for checking whether the node is running.
-
-However, because this message is printed many times per second, it may make the terminal very busy.
-
-For large programs, you may reduce or remove this message.
+Because the image is published once per second, the terminal output should be easy to read.
 
 ---
 
-## 21. Main Function
+## 22. Main Function
 
 ```python
 def main(args=None):
 ```
 
-The `main()` function is the starting point of the ROS 2 Python node.
+The `main()` function is the starting point of the node.
 
 When the node is run using `ros2 run`, this function is called through the `setup.py` entry point.
 
 ---
 
-## 22. Initialise ROS 2
+## 23. Initialise ROS 2
 
 ```python
 rclpy.init(args=args)
@@ -539,11 +589,11 @@ rclpy.init(args=args)
 
 This starts the ROS 2 Python system.
 
-It must be called before creating and running ROS 2 nodes.
+It must be called before creating a ROS 2 node.
 
 ---
 
-## 23. Create the Node Object
+## 24. Create the Node Object
 
 ```python
 node = ImagePublisher()
@@ -551,17 +601,11 @@ node = ImagePublisher()
 
 This creates an object of the `ImagePublisher` class.
 
-When this object is created, the constructor runs and sets up:
-
-- The node name
-- The image publisher
-- The timer
-- The webcam
-- The image converter
+When this object is created, the constructor runs and loads the image file.
 
 ---
 
-## 24. Keep the Node Running
+## 25. Keep the Node Running
 
 ```python
 rclpy.spin(node)
@@ -569,13 +613,13 @@ rclpy.spin(node)
 
 This keeps the node alive.
 
-It allows the timer callback to keep running.
+It allows the timer to keep calling the `publish_image()` function.
 
-Without this line, the program would start and then immediately stop.
+Without this line, the node would start and stop immediately.
 
 ---
 
-## 25. Destroy the Node
+## 26. Destroy the Node
 
 ```python
 node.destroy_node()
@@ -583,11 +627,9 @@ node.destroy_node()
 
 This cleans up the node before the program exits.
 
-It is good practice to destroy the node when it is no longer needed.
-
 ---
 
-## 26. Shut Down ROS 2
+## 27. Shut Down ROS 2
 
 ```python
 rclpy.shutdown()
@@ -595,35 +637,29 @@ rclpy.shutdown()
 
 This safely shuts down the ROS 2 Python system.
 
-It should be called after the node has finished running.
-
 ---
 
-## 27. Python Script Entry Point
+## 28. Python Script Entry Point
 
 ```python
 if __name__ == '__main__':
     main()
 ```
 
-This checks whether the file is being run directly.
-
-If it is, the `main()` function is executed.
-
-This is standard Python practice and is commonly used in ROS 2 Python nodes.
+This allows the script to run the `main()` function if the file is executed directly.
 
 ---
 
-# Step 7: Update setup.py
+# Step 7: Update `setup.py`
 
-Open:
+Open `setup.py`:
 
 ```bash
 cd ~/ros2_ws/src/image_publisher_pkg
-gedit setup.py
+code setup.py
 ```
 
-Update entry points:
+Find the `entry_points` section and update it as shown below:
 
 ```python
 entry_points={
@@ -633,26 +669,45 @@ entry_points={
 },
 ```
 
+This allows the node to be run using:
+
+```bash
+ros2 run image_publisher_pkg image_publisher
+```
+
 ---
 
-# Step 8: Build Workspace
+# Step 8: Build the Workspace
+
+Move to the workspace root:
 
 ```bash
 cd ~/ros2_ws
+```
+
+Build the package:
+
+```bash
 colcon build --symlink-install
 ```
 
 ---
 
-# Step 9: Source Workspace
+# Step 9: Source the Workspace
+
+After building, source the workspace:
 
 ```bash
 source install/setup.bash
 ```
 
+You need to source the workspace in every new terminal before running the node.
+
 ---
 
-# Step 10: Run Node
+# Step 10: Run the Image Publisher Node
+
+Run the node:
 
 ```bash
 ros2 run image_publisher_pkg image_publisher
@@ -661,18 +716,25 @@ ros2 run image_publisher_pkg image_publisher
 Expected output:
 
 ```bash
-Image publisher started...
-Publishing image frame
+Image loaded successfully: /home/student/ros2_ws/src/image_publisher_pkg/images/test_image.jpg
+Publishing image file
+Publishing image file
+Publishing image file
 ```
 
 ---
 
-# Step 11: Check Topics
+# Step 11: Check the Published Topic
 
-Open another terminal:
+Open a new terminal and source the workspace:
 
 ```bash
 source ~/ros2_ws/install/setup.bash
+```
+
+List all topics:
+
+```bash
 ros2 topic list
 ```
 
@@ -682,81 +744,117 @@ You should see:
 /camera/image
 ```
 
-Check topic type:
+Check topic information:
 
 ```bash
 ros2 topic info /camera/image
 ```
 
----
-
-# Step 12: View Image Stream
-
-Install viewer if needed:
+Expected topic type:
 
 ```bash
-sudo apt install ros-jazzy-rqt-image-view
+Type: sensor_msgs/msg/Image
 ```
 
-Run:
+---
+
+# Step 12: View the Published Image
+
+Open another terminal and run:
 
 ```bash
 rqt_image_view
 ```
 
-Select topic:
+From the dropdown menu, select:
 
 ```bash
 /camera/image
 ```
 
-You should see your webcam feed.
+You should see the image file displayed.
 
 ---
 
-# Alternative: Publish Static Image
+# Step 13: Change the Image File
 
-If webcam does not work in VirtualBox, replace:
-
-```python
-self.cap = cv2.VideoCapture(0)
-```
-
-with:
-
-```python
-frame = cv2.imread('test.jpg')
-```
-
-This publishes a saved image instead.
-
----
-
-# Common Errors
-
-## Error: camera not detected
-
-Try:
+To publish a different image, copy the new image into the `images` folder:
 
 ```bash
-ls /dev/video*
+cp ~/Downloads/my_robot_image.png ~/ros2_ws/src/image_publisher_pkg/images/my_robot_image.png
+```
+
+Then update this line in the Python code:
+
+```python
+self.image_path = os.path.expanduser(
+    '~/ros2_ws/src/image_publisher_pkg/images/my_robot_image.png'
+)
+```
+
+Rebuild and source the workspace:
+
+```bash
+cd ~/ros2_ws
+colcon build --symlink-install
+source install/setup.bash
+```
+
+Run the node again:
+
+```bash
+ros2 run image_publisher_pkg image_publisher
 ```
 
 ---
 
-## Error: cv_bridge not found
+# Common Errors and Fixes
 
-Install:
+## Error: Image File Not Found
+
+Check whether the image exists:
+
+```bash
+ls ~/ros2_ws/src/image_publisher_pkg/images
+```
+
+Make sure the filename in the Python code matches the actual filename exactly.
+
+Linux filenames are case-sensitive.
+
+For example:
+
+```bash
+test_image.jpg
+```
+
+is different from:
+
+```bash
+Test_Image.jpg
+```
+
+---
+
+## Error: `cv_bridge` Not Found
+
+Install `cv_bridge`:
 
 ```bash
 sudo apt install ros-jazzy-cv-bridge
 ```
 
+Then source ROS 2 again:
+
+```bash
+source /opt/ros/jazzy/setup.bash
+```
+
 ---
 
-## Error: OpenCV missing
+## Error: OpenCV Missing
 
-Install:
+Install OpenCV:
 
 ```bash
 sudo apt install python3-opencv
@@ -764,19 +862,47 @@ sudo apt install python3-opencv
 
 ---
 
+## Error: Topic Does Not Appear
+
+Make sure the node is running:
+
+```bash
+ros2 node list
+```
+
+You should see:
+
+```bash
+/image_file_publisher
+```
+
+Also check that the workspace has been sourced:
+
+```bash
+source ~/ros2_ws/install/setup.bash
+```
+
+---
+
 # Real Robotics Applications
 
-Image publishers are commonly used in:
+Publishing image files is useful before working with real cameras.
 
-- Autonomous vehicles
-- Agricultural robots
-- Object detection systems
-- Drone navigation
-- Industrial inspection robots
+It allows students to test image processing and computer vision nodes using fixed images.
 
-This will prepare you for future tutorials involving:
+This approach is commonly used for:
 
+- Testing image processing algorithms
+- Testing object detection models
+- Debugging ROS 2 vision pipelines
+- Publishing sample images for machine learning nodes
+- Preparing for camera-based robotics applications
+
+This tutorial prepares students for future work involving:
+
+- ROS 2 camera nodes
 - YOLO object detection
-- Autonomous navigation
-- Computer vision applications
+- Image subscribers
+- Computer vision processing
+- Autonomous robotic perception
 
