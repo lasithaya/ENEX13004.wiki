@@ -498,6 +498,10 @@ However, OpenCV represents hue from 0 to 180.
 
 Therefore, a blue colour range that may be described as approximately 120 to 300 degrees in normal HSV is represented approximately as 60 to 150 in OpenCV.
 
+The image below from the original tutorial shows the hue colour scale.
+
+![HSV hue colour range](https://camo.githubusercontent.com/10f8fb4e46e67b3436d1091f4cdcc648a753c5ff9796de13423fc2dedc5911a7/68747470733a2f2f6d69726f2e6d656469756d2e636f6d2f6d61782f3336302f312a6a36696a795638747878526c376c533966766a366d772e706e67)
+
 The saturation and value limits often need to be adjusted experimentally depending on lighting conditions and image quality.
 
 ---
@@ -515,6 +519,10 @@ Pixels inside the selected blue HSV range become white.
 Pixels outside the selected range become black.
 
 This is the main lane colour filtering step.
+
+The image below from the original tutorial shows an example lane colour filtering output. White pixels represent the detected lane-coloured regions, and black pixels represent the background.
+
+![Filtered lane colour mask](https://camo.githubusercontent.com/f5acccc600197ba6be92a0266bae4d589a202f7d22e9cdc51e9947c8b2a40816/68747470733a2f2f6d69726f2e6d656469756d2e636f6d2f6d61782f3332302f312a7177546f777875765562595158794f5a6751566a52772e706e67)
 
 ---
 
