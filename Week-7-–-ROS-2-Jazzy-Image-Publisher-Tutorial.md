@@ -656,7 +656,7 @@ Open `setup.py`:
 
 ```bash
 cd ~/ros2_ws/src/image_publisher_pkg
-code setup.py
+gedit setup.py
 ```
 
 Find the `entry_points` section and update it as shown below:
