@@ -763,10 +763,10 @@ Type: sensor_msgs/msg/Image
 Open another terminal and run:
 
 ```bash
-rqt_image_view
+rqt
 ```
 
-From the dropdown menu, select:
+Under Pluggings menu, select visualization> Image View. Click the refresh button  and from the dropdown menu, select:
 
 ```bash
 /camera/image
