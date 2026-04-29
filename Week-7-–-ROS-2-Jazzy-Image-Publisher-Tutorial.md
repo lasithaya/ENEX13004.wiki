@@ -127,10 +127,10 @@ Create a Python file:
 touch image_publisher.py
 ```
 
-Open the file in VS Code:
+Open the file in gedit:
 
 ```bash
-code image_publisher.py
+gedit image_publisher.py
 ```
 
 ---
