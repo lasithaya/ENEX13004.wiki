@@ -34,13 +34,7 @@ sudo apt install ros-jazzy-nav2-bringup
 sudo apt install ros-jazzy-slam-toolbox
 ```
 
-Install useful build tools if needed:
 
-```bash
-sudo apt install python3-colcon-common-extensions
-```
-
----
 
 # 2. Set TurtleBot3 Model
 
