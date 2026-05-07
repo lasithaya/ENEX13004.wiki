@@ -197,7 +197,7 @@ RViz2 should open and display:
 - Global and local costmaps
 - Navigation tools
 
-![Navigation2 in RViz2](https://raw.githubusercontent.com/lasithaya/ENEX13004/main/source/_static/week_8/5.png)
+
 
 ---
 
@@ -225,7 +225,7 @@ In RViz2:
 This gives Navigation2 an initial estimate of the robot position and orientation.
 
 ---
-
+![Navigation2 in RViz2](https://raw.githubusercontent.com/lasithaya/ENEX13004/main/source/_static/week_8/5.png)
 ## 5.2 Improve Localisation Using Teleoperation
 
 If the robot is still not well localised, move it slightly using teleoperation.
