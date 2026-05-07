@@ -478,6 +478,8 @@ This publishes the nine distance sensor values as one ROS 2 message.
 
 # 10. Update `setup.py`
 
+In a ROS 2 Python package, `setup.py` is important because it tells ROS 2 how to install and run your Python node.
+
 Open `setup.py`:
 
 ```bash
@@ -485,7 +487,38 @@ cd ~/ros2_ws/src/robotino_distance_array
 gedit setup.py
 ```
 
-Find the `entry_points` section and update it:
+Replace the content of `setup.py` with the following code:
+
+```python
+from setuptools import find_packages, setup
+
+package_name = 'robotino_distance_array'
+
+setup(
+    name=package_name,
+    version='0.0.0',
+    packages=find_packages(exclude=['test']),
+    data_files=[
+        ('share/ament_index/resource_index/packages',
+            ['resource/' + package_name]),
+        ('share/' + package_name, ['package.xml']),
+    ],
+    install_requires=['setuptools'],
+    zip_safe=True,
+    maintainer='student',
+    maintainer_email='student@example.com',
+    description='Robotino distance sensor array publisher using REST API',
+    license='BSD',
+    tests_require=['pytest'],
+    entry_points={
+        'console_scripts': [
+            'distance_sensor_array_publisher = robotino_distance_array.distance_sensor_array_publisher:main',
+        ],
+    },
+)
+```
+
+The important part is the `entry_points` section:
 
 ```python
 entry_points={
@@ -493,6 +526,12 @@ entry_points={
         'distance_sensor_array_publisher = robotino_distance_array.distance_sensor_array_publisher:main',
     ],
 },
+```
+
+This line allows you to run the node using:
+
+```bash
+ros2 run robotino_distance_array distance_sensor_array_publisher
 ```
 
 Save and close the file.
@@ -588,15 +627,15 @@ ros2 run robotino_distance_array distance_sensor_array_publisher --ros-args -p r
 
 ---
 
-# 15. Check the Published Topic
+# 15. Check and Echo the Published Topic
 
-Open another terminal:
+Open another terminal and source the workspace:
 
 ```bash
 source ~/ros2_ws/install/setup.bash
 ```
 
-List topics:
+List all ROS 2 topics:
 
 ```bash
 ros2 topic list
@@ -618,9 +657,11 @@ Expected output:
 
 ```bash
 Type: std_msgs/msg/Float32MultiArray
+Publisher count: 1
+Subscription count: 0
 ```
 
-Echo the topic:
+To view the published distance sensor values, use:
 
 ```bash
 ros2 topic echo /robotino/distance_sensor_array
@@ -639,7 +680,24 @@ data:
 - 0.36
 - 0.28
 - 0.19
+---
 ```
+
+Each line represents one of Robotino's nine distance sensor readings.
+
+You can also check the publishing rate using:
+
+```bash
+ros2 topic hz /robotino/distance_sensor_array
+```
+
+Expected output should be close to:
+
+```bash
+average rate: 10.0
+```
+
+because the timer runs every `0.1` seconds.
 
 ---
 
