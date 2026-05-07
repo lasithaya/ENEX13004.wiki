@@ -1,4 +1,3 @@
-ROS 2 Jazzy Tutorial – Robotino Camera Image Publisher Using REST API
 Robotino REST API Documentation
 Official Robotino REST API documentation:
 https://wiki.openrobotino.org/Rest_api.html
