@@ -1,70 +1,186 @@
-# ROS 2 Jazzy Tutorial – Robotino Camera Image Publisher Using REST API
+# ROS 2 Jazzy Tutorial – Robotino Camera Image Publisher Using FastCGI Interface
 
-## Robotino REST API Documentation
+## Robotino FastCGI Camera Interface
 
-Official Robotino REST API documentation:
+This tutorial shows how to create a ROS 2 Jazzy Python node that reads camera images from the Robotino FastCGI web interface and publishes them as ROS 2 image messages.
 
-https://wiki.openrobotino.org/Rest_api.html
+Some Robotino examples use:
+
+```text
+/cam0
+```
+
+However, on this Robotino system, the working FastCGI camera endpoint is:
+
+```text
+/fcgi-bin/?{"TYPE":"getImage","A":1560431911}
+```
+
+The full URL is:
+
+```text
+http://172.26.1.1/fcgi-bin/?{"TYPE":"getImage","A":1560431911}
+```
+
+This endpoint returns a JPEG image.
 
 ---
 
 # 1. Tutorial Overview
 
-This tutorial shows how to create a ROS 2 Jazzy Python node that reads camera images from Robotino using the Robotino REST API and publishes them as a ROS 2 image topic.
+This tutorial creates a ROS 2 Python node that:
 
-The REST API endpoint used in this tutorial is:
+- Connects to the Robotino FastCGI camera interface
+- Downloads JPEG images from Robotino
+- Converts JPEG data into OpenCV images
+- Converts OpenCV images into ROS 2 image messages
+- Publishes the images to a ROS 2 image topic
 
-```bash
-/cam0
-```
+The ROS 2 image topic used in this tutorial is:
 
-According to the Robotino REST API, this endpoint returns a camera image from `cam0`.
-
-The response type is:
-
-```bash
-image/jpeg
-```
-
-The ROS 2 node will:
-
-1. Send an HTTP GET request to `/cam0`
-2. Receive the JPEG image response
-3. Decode the JPEG image using OpenCV
-4. Convert the OpenCV image into a ROS 2 image message
-5. Publish the image to a ROS 2 topic
-
-The image topic will be:
-
-```bash
+```text
 /robotino/camera/image_raw
 ```
 
-The ROS 2 message type will be:
+The message type is:
 
-```bash
+```text
 sensor_msgs/msg/Image
 ```
 
 ---
 
-# 2. Install Required Packages
+# 2. Learning Outcomes
 
-Install the required ROS 2 and Python packages:
+By completing this tutorial, you will be able to:
+
+- Create a ROS 2 Jazzy Python package
+- Create a ROS 2 image publisher node
+- Read camera images from Robotino
+- Use the Robotino FastCGI camera endpoint
+- Decode JPEG image data using OpenCV
+- Convert OpenCV images into ROS 2 image messages
+- Publish camera images in ROS 2
+- Visualise ROS 2 image topics using rqt_image_view
+
+---
+
+# 3. System Overview
+
+```text
+Robotino Camera
+       ↓
+Robotino FastCGI Interface
+       ↓
+/fcgi-bin/?{"TYPE":"getImage","A":1560431911}
+       ↓
+Python requests library
+       ↓
+JPEG image data
+       ↓
+OpenCV image
+       ↓
+CvBridge
+       ↓
+ROS 2 Image message
+       ↓
+/robotino/camera/image_raw
+```
+
+---
+
+# 4. Test the Camera Endpoint
+
+Open the following URL in a web browser:
+
+```text
+http://172.26.1.1/fcgi-bin/?{"TYPE":"getImage","A":1560431911}
+```
+
+The browser should display a JPEG image from Robotino.
+
+You can also test it using curl:
+
+```bash
+curl -v 'http://172.26.1.1/fcgi-bin/?{"TYPE":"getImage","A":1560431911}' --output robotino_cam.jpg
+```
+
+Open the image:
+
+```bash
+xdg-open robotino_cam.jpg
+```
+
+---
+
+# 5. Install Required Packages
+
+Install required Python and ROS 2 packages:
 
 ```bash
 sudo apt update
-sudo apt install python3-requests
+```
+
+Install OpenCV:
+
+```bash
 sudo apt install python3-opencv
+```
+
+Install requests:
+
+```bash
+sudo apt install python3-requests
+```
+
+Install CvBridge:
+
+```bash
 sudo apt install ros-jazzy-cv-bridge
+```
+
+Install image transport tools:
+
+```bash
+sudo apt install ros-jazzy-image-tools
 sudo apt install ros-jazzy-rqt-image-view
 ```
 
 ---
 
-# 3. Create a ROS 2 Python Package
+# 6. Create a ROS 2 Workspace
 
-Move into the ROS 2 workspace source folder:
+If you already have a ROS 2 workspace, you can skip this section.
+
+Create a workspace:
+
+```bash
+mkdir -p ~/ros2_ws/src
+```
+
+Move into the workspace:
+
+```bash
+cd ~/ros2_ws
+```
+
+Build once:
+
+```bash
+colcon build
+```
+
+Source the workspace:
+
+```bash
+source install/setup.bash
+```
+
+---
+
+# 7. Create a ROS 2 Python Package
+
+Move into the source folder:
 
 ```bash
 cd ~/ros2_ws/src
@@ -73,46 +189,61 @@ cd ~/ros2_ws/src
 Create a new ROS 2 Python package:
 
 ```bash
-ros2 pkg create --build-type ament_python robotino_camera
+ros2 pkg create --build-type ament_python robotino_camera_publisher
+```
+
+This creates the package structure:
+
+```text
+robotino_camera_publisher/
+├── package.xml
+├── setup.py
+├── setup.cfg
+├── resource/
+│   └── robotino_camera_publisher
+├── test/
+└── robotino_camera_publisher/
+    └── __init__.py
 ```
 
 ---
 
-# 4. Create the Camera Image Publisher Node
+# 8. Create the ROS 2 Camera Publisher Node
 
-Move into the package folder:
+Move into the Python module folder:
 
 ```bash
-cd ~/ros2_ws/src/robotino_camera/robotino_camera
+cd ~/ros2_ws/src/robotino_camera_publisher/robotino_camera_publisher
 ```
 
-Create the Python file:
+Create the Python node file:
 
 ```bash
-touch camera_image_publisher.py
+touch robotino_camera_publisher.py
 ```
 
-Open the file using gedit:
+Open the file:
 
 ```bash
-gedit camera_image_publisher.py
+gedit robotino_camera_publisher.py
 ```
 
 ---
 
-# 5. Add the Camera Image Publisher Code
+# 9. Add the Camera Publisher Code
 
-Copy the following code into `camera_image_publisher.py`
+Copy the following code into `robotino_camera_publisher.py`:
 
 ```python
 #!/usr/bin/env python3
 
 import requests
-import numpy as np
 import cv2
+import numpy as np
 
 import rclpy
 from rclpy.node import Node
+
 from sensor_msgs.msg import Image
 from cv_bridge import CvBridge
 
@@ -122,15 +253,16 @@ class RobotinoCameraPublisher(Node):
     def __init__(self):
         super().__init__('robotino_camera_publisher')
 
-        self.declare_parameter('robotino_ip', '127.0.0.1')
-        self.declare_parameter('camera_endpoint', 'cam0')
-        self.declare_parameter('publish_rate', 5.0)
+        self.declare_parameter('robotino_ip', '172.26.1.1')
+        self.declare_parameter('request_id', 1560431911)
 
         robotino_ip = self.get_parameter('robotino_ip').value
-        camera_endpoint = self.get_parameter('camera_endpoint').value
-        publish_rate = self.get_parameter('publish_rate').value
+        request_id = self.get_parameter('request_id').value
 
-        self.url = f'http://{robotino_ip}/{camera_endpoint}'
+        self.url = (
+            f'http://{robotino_ip}/fcgi-bin/'
+            f'?{{"TYPE":"getImage","A":{request_id}}}'
+        )
 
         self.publisher_ = self.create_publisher(
             Image,
@@ -140,57 +272,50 @@ class RobotinoCameraPublisher(Node):
 
         self.bridge = CvBridge()
 
-        timer_period = 1.0 / publish_rate
-        self.timer = self.create_timer(timer_period, self.timer_callback)
+        self.timer = self.create_timer(0.1, self.timer_callback)
 
-        self.get_logger().info('Robotino camera image publisher started')
-        self.get_logger().info(f'Connecting to camera endpoint: {self.url}')
+        self.get_logger().info('Robotino camera publisher started')
+        self.get_logger().info(f'Connecting to: {self.url}')
 
     def timer_callback(self):
 
         try:
-            response = requests.get(
-                url=self.url,
-                timeout=1.0
-            )
+            response = requests.get(self.url, timeout=1.0)
 
-            if response.status_code != requests.codes.ok:
-                self.get_logger().warn(
-                    f'Camera request failed with status code: {response.status_code}'
+            if response.status_code == requests.codes.ok:
+
+                image_np = np.frombuffer(
+                    response.content,
+                    dtype=np.uint8
                 )
-                return
 
-            image_array = np.frombuffer(response.content, dtype=np.uint8)
-
-            cv_image = cv2.imdecode(
-                image_array,
-                cv2.IMREAD_COLOR
-            )
-
-            if cv_image is None:
-                self.get_logger().warn(
-                    'Failed to decode JPEG image'
+                cv_image = cv2.imdecode(
+                    image_np,
+                    cv2.IMREAD_COLOR
                 )
-                return
 
-            ros_image_msg = self.bridge.cv2_to_imgmsg(
-                cv_image,
-                encoding='bgr8'
-            )
+                if cv_image is None:
+                    self.get_logger().warn('Failed to decode JPEG image')
+                    return
 
-            ros_image_msg.header.stamp = self.get_clock().now().to_msg()
-            ros_image_msg.header.frame_id = 'robotino_camera'
+                msg = self.bridge.cv2_to_imgmsg(
+                    cv_image,
+                    encoding='bgr8'
+                )
 
-            self.publisher_.publish(ros_image_msg)
+                self.publisher_.publish(msg)
 
-            self.get_logger().info(
-                'Published Robotino camera image'
-            )
+                self.get_logger().info(
+                    f'Published image: {cv_image.shape}'
+                )
+
+            else:
+                self.get_logger().warn(
+                    f'GET request failed with status code: {response.status_code}'
+                )
 
         except requests.exceptions.RequestException as error:
-            self.get_logger().error(
-                f'Robotino camera REST API request failed: {error}'
-            )
+            self.get_logger().error(f'Robotino request failed: {error}')
 
 
 def main(args=None):
@@ -199,10 +324,13 @@ def main(args=None):
 
     node = RobotinoCameraPublisher()
 
-    rclpy.spin(node)
+    try:
+        rclpy.spin(node)
+
+    except KeyboardInterrupt:
+        pass
 
     node.destroy_node()
-
     rclpy.shutdown()
 
 
@@ -210,23 +338,176 @@ if __name__ == '__main__':
     main()
 ```
 
+Save and close the file.
+
 ---
 
-# 6. Update `setup.py`
+# 10. Make the Python File Executable
 
-Open `setup.py`
+Move into the package folder:
 
 ```bash
-cd ~/ros2_ws/src/robotino_camera
+cd ~/ros2_ws/src/robotino_camera_publisher/robotino_camera_publisher
+```
+
+Make the file executable:
+
+```bash
+chmod +x robotino_camera_publisher.py
+```
+
+---
+
+# 11. Code Explanation
+
+## 11.1 Import OpenCV
+
+```python
+import cv2
+```
+
+OpenCV is used to decode JPEG image data into an image matrix.
+
+---
+
+## 11.2 Import NumPy
+
+```python
+import numpy as np
+```
+
+NumPy converts raw JPEG bytes into a format that OpenCV can decode.
+
+---
+
+## 11.3 Import ROS 2 Image Message
+
+```python
+from sensor_msgs.msg import Image
+```
+
+This imports the ROS 2 image message type.
+
+The camera images will be published using:
+
+```text
+sensor_msgs/msg/Image
+```
+
+---
+
+## 11.4 Import CvBridge
+
+```python
+from cv_bridge import CvBridge
+```
+
+CvBridge converts OpenCV images into ROS 2 image messages.
+
+---
+
+## 11.5 Create the FastCGI Camera URL
+
+```python
+self.url = (
+    f'http://{robotino_ip}/fcgi-bin/'
+    f'?{{"TYPE":"getImage","A":{request_id}}}'
+)
+```
+
+This creates the Robotino camera URL.
+
+The final URL becomes:
+
+```text
+http://172.26.1.1/fcgi-bin/?{"TYPE":"getImage","A":1560431911}
+```
+
+---
+
+## 11.6 Download the JPEG Image
+
+```python
+response = requests.get(self.url, timeout=1.0)
+```
+
+This downloads the JPEG image from Robotino.
+
+---
+
+## 11.7 Convert JPEG Bytes into a NumPy Array
+
+```python
+image_np = np.frombuffer(
+    response.content,
+    dtype=np.uint8
+)
+```
+
+This converts the JPEG byte stream into a NumPy array.
+
+---
+
+## 11.8 Decode the JPEG Image
+
+```python
+cv_image = cv2.imdecode(
+    image_np,
+    cv2.IMREAD_COLOR
+)
+```
+
+This decodes the JPEG image into an OpenCV BGR image.
+
+---
+
+## 11.9 Convert OpenCV Image into ROS 2 Image Message
+
+```python
+msg = self.bridge.cv2_to_imgmsg(
+    cv_image,
+    encoding='bgr8'
+)
+```
+
+This converts the OpenCV image into a ROS 2 image message.
+
+---
+
+## 11.10 Publish the ROS 2 Image
+
+```python
+self.publisher_.publish(msg)
+```
+
+This publishes the camera image to:
+
+```text
+/robotino/camera/image_raw
+```
+
+---
+
+# 12. Update setup.py
+
+Move to the package folder:
+
+```bash
+cd ~/ros2_ws/src/robotino_camera_publisher
+```
+
+Open setup.py:
+
+```bash
 gedit setup.py
 ```
 
-Replace the content with:
+Replace the contents with:
 
 ```python
 from setuptools import find_packages, setup
 
-package_name = 'robotino_camera'
+package_name = 'robotino_camera_publisher'
 
 setup(
     name=package_name,
@@ -241,12 +522,12 @@ setup(
     zip_safe=True,
     maintainer='student',
     maintainer_email='student@example.com',
-    description='Robotino camera image publisher using REST API',
+    description='Robotino FastCGI camera publisher',
     license='BSD',
     tests_require=['pytest'],
     entry_points={
         'console_scripts': [
-            'camera_image_publisher = robotino_camera.camera_image_publisher:main',
+            'robotino_camera_publisher = robotino_camera_publisher.robotino_camera_publisher:main',
         ],
     },
 )
@@ -254,27 +535,56 @@ setup(
 
 ---
 
-# 7. Update `package.xml`
+# 13. Update package.xml
 
-Open `package.xml`
+Open package.xml:
 
 ```bash
 gedit package.xml
 ```
 
-Add these dependencies:
+Add the following dependencies:
 
 ```xml
 <depend>rclpy</depend>
 <depend>sensor_msgs</depend>
-<depend>cv_bridge</depend>
+```
+
+Example package.xml:
+
+```xml
+<?xml version="1.0"?>
+<package format="3">
+
+  <name>robotino_camera_publisher</name>
+  <version>0.0.0</version>
+
+  <description>Robotino FastCGI camera publisher</description>
+
+  <maintainer email="student@example.com">student</maintainer>
+
+  <license>BSD</license>
+
+  <depend>rclpy</depend>
+  <depend>sensor_msgs</depend>
+
+  <test_depend>ament_copyright</test_depend>
+  <test_depend>ament_flake8</test_depend>
+  <test_depend>ament_pep257</test_depend>
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+
+</package>
 ```
 
 ---
 
-# 8. Build the Workspace
+# 14. Build the Workspace
 
-Move to the workspace root:
+Move to the workspace:
 
 ```bash
 cd ~/ros2_ws
@@ -294,51 +604,24 @@ source install/setup.bash
 
 ---
 
-# 9. Test the REST API Manually
+# 15. Run the ROS 2 Camera Publisher
 
-For localhost:
+Run the node:
 
 ```bash
-curl -o robotino_cam0.jpg "http://127.0.0.1/cam0"
+ros2 run robotino_camera_publisher robotino_camera_publisher
 ```
 
-For a real Robotino:
+Expected output:
 
-```bash
-curl -o robotino_cam0.jpg "http://192.168.1.100/cam0"
-```
-
-Open the image:
-
-```bash
-xdg-open robotino_cam0.jpg
+```text
+[INFO] [robotino_camera_publisher]: Robotino camera publisher started
+[INFO] [robotino_camera_publisher]: Connecting to: http://172.26.1.1/fcgi-bin/?{"TYPE":"getImage","A":1560431911}
 ```
 
 ---
 
-# 10. Run the ROS 2 Camera Publisher Node
-
-Run using localhost:
-
-```bash
-ros2 run robotino_camera camera_image_publisher
-```
-
-Run using Robotino IP:
-
-```bash
-ros2 run robotino_camera camera_image_publisher --ros-args -p robotino_ip:=192.168.1.100
-```
-
-Run at 10 Hz:
-
-```bash
-ros2 run robotino_camera camera_image_publisher --ros-args -p publish_rate:=10.0
-```
-
----
-
-# 11. Check the Published Image Topic
+# 16. View the Published Image Topic
 
 Open another terminal:
 
@@ -352,27 +635,29 @@ List topics:
 ros2 topic list
 ```
 
-Expected topic:
+You should see:
 
-```bash
+```text
 /robotino/camera/image_raw
 ```
 
-Check topic information:
+Check the topic type:
 
 ```bash
 ros2 topic info /robotino/camera/image_raw
 ```
 
-Check publishing rate:
+Expected output:
 
-```bash
-ros2 topic hz /robotino/camera/image_raw
+```text
+Type: sensor_msgs/msg/Image
+Publisher count: 1
+Subscription count: 0
 ```
 
 ---
 
-# 12. View the Camera Image
+# 17. Visualise the Camera Images
 
 Run:
 
@@ -380,112 +665,123 @@ Run:
 rqt_image_view
 ```
 
-Select the topic:
+Select:
 
-```bash
+```text
 /robotino/camera/image_raw
 ```
 
-You should see the Robotino camera image.
+You should now see live Robotino camera images.
 
 ---
 
-# 13. Optional: Echo the Image Topic
+# 18. Check the Publishing Rate
+
+Run:
 
 ```bash
-ros2 topic echo /robotino/camera/image_raw
+ros2 topic hz /robotino/camera/image_raw
 ```
 
-However, image topics contain a large amount of pixel data, so `rqt_image_view` is recommended instead.
+Expected output:
+
+```text
+average rate: 10.0
+```
 
 ---
 
-# 14. Common Errors and Fixes
-
-## Error: No module named requests
-
-```bash
-sudo apt install python3-requests
-```
+# 19. Common Errors and Fixes
 
 ## Error: No module named cv2
+
+Install OpenCV:
 
 ```bash
 sudo apt install python3-opencv
 ```
 
+---
+
 ## Error: No module named cv_bridge
+
+Install CvBridge:
 
 ```bash
 sudo apt install ros-jazzy-cv-bridge
 ```
 
-Source ROS 2 again:
-
-```bash
-source /opt/ros/jazzy/setup.bash
-```
-
-## Error: Camera request failed
-
-Test manually:
-
-```bash
-curl -o robotino_cam0.jpg "http://192.168.1.100/cam0"
-```
+---
 
 ## Error: Failed to decode JPEG image
 
-Check the content type:
+Check the camera URL in a browser:
 
-```bash
-curl -I "http://192.168.1.100/cam0"
+```text
+http://172.26.1.1/fcgi-bin/?{"TYPE":"getImage","A":1560431911}
 ```
 
-Expected:
+If the browser does not display an image, Robotino is not returning valid JPEG data.
+
+---
+
+## Error: Connection refused
+
+Check Robotino connectivity:
 
 ```bash
-Content-Type: image/jpeg
+ping 172.26.1.1
+```
+
+Open the Robotino web page:
+
+```text
+http://172.26.1.1
 ```
 
 ---
 
-# 15. Summary
+## Error: Topic does not appear
 
-In this tutorial, you created a ROS 2 Jazzy node that reads Robotino camera images from:
+Source the workspace:
 
 ```bash
-/cam0
+source ~/ros2_ws/install/setup.bash
 ```
 
-The endpoint returns:
+Check nodes:
 
 ```bash
-image/jpeg
+ros2 node list
 ```
 
-The node decodes the JPEG image and publishes it as:
+Check topics:
 
 ```bash
+ros2 topic list
+```
+
+---
+
+# 20. Summary
+
+In this tutorial, you created a ROS 2 Jazzy Python node that:
+
+- Reads Robotino camera images using the FastCGI interface
+- Downloads JPEG images
+- Converts JPEG images into OpenCV images
+- Converts OpenCV images into ROS 2 image messages
+- Publishes the images to:
+
+```text
 /robotino/camera/image_raw
 ```
 
-using:
+This provides a foundation for:
 
-```bash
-sensor_msgs/msg/Image
-```
-
----
-
-# 16. Real Robotics Applications
-
-Robotino camera images can be used for:
-
+- Computer vision
 - Object detection
-- Line following
-- Lane detection
-- Visual navigation
-- Image processing
-- Machine learning applications
-- Robot perception
+- Machine learning
+- SLAM
+- Navigation
+- Autonomous robotics
