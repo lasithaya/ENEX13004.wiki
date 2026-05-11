@@ -58,8 +58,8 @@ sudo apt install ros-jazzy-teleop-twist-keyboard
 Create a workspace:
 
 ```bash
-mkdir -p ~/robotino_ws/src
-cd ~/robotino_ws/src
+
+cd ~/ros2_ws/src
 ```
 
 ---
