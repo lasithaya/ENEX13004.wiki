@@ -223,7 +223,7 @@ Add the following dependencies inside the package:
 Go to the workspace:
 
 ```bash
-cd ~/robotino_ws
+cd ~/ros2_ws
 ```
 
 Build:
