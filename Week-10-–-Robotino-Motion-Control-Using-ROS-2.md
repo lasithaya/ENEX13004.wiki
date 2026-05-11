@@ -85,8 +85,7 @@ cd robotino_drive
 Create the Python node:
 
 ```bash
-cd robotino_drive
-mkdir robotino_drive
+
 gedit robotino_drive/robotino_drive_node.py
 ```
 
