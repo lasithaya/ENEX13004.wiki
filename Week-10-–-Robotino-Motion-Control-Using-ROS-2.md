@@ -185,6 +185,7 @@ chmod +x robotino_drive/robotino_drive_node.py
 Open:
 
 ```bash
+cd ..
 gedit setup.py
 ```
 
