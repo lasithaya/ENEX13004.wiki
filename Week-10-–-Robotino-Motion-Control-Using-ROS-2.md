@@ -4,30 +4,30 @@
 
 In this tutorial, you will learn how to control a Robotino robot from ROS 2 Jazzy using the Robotino web interface API.
 
-Unlike the newer REST API endpoint `/data/omnidrive`, this Robotino system uses the older CGI-based API:
+This Robotino system uses the older CGI-based web API:
 
 ```text
 http://172.26.1.1/fcgi-bin/?{JSON_COMMAND}
 ```
 
-The web interface sends velocity commands in the following format:
+The velocity command used by the Robotino web interface is:
 
 ```text
-http://172.26.1.1/fcgi-bin/?{"TYPE":"velDrive", "vx":0, "vy":-0.3, "omega":0}
+http://172.26.1.1/fcgi-bin/?{"TYPE":"velDrive","vx":0,"vy":-0.3,"omega":0}
 ```
 
-This means Robotino receives:
+In the browser and Python request, this command is URL encoded as:
 
-- `vx` → forward/backward velocity
-- `vy` → sideways velocity
-- `omega` → rotational velocity
+```text
+http://172.26.1.1/fcgi-bin/?{%22TYPE%22:%22velDrive%22,%20%22vx%22:0,%20%22vy%22:-0.3,%20%22omega%22:0}
+```
 
 This tutorial creates a ROS 2 node that:
 
 - Subscribes to `/cmd_vel`
-- Converts ROS 2 Twist messages into Robotino velocity commands
-- Sends commands to Robotino using HTTP requests
-- Allows Robotino to be controlled using the ROS 2 keyboard teleoperation package
+- Reads linear and angular velocity commands
+- Converts the ROS 2 `Twist` message into Robotino `velDrive` commands
+- Sends velocity commands to Robotino using HTTP requests
 
 ---
 
@@ -39,26 +39,26 @@ Update the system:
 sudo apt update
 ```
 
-Install required Python libraries:
+Install the Python `requests` library:
 
 ```bash
 pip install requests
 ```
 
-Install the ROS 2 keyboard teleoperation package:
+If `pip install requests` does not work on Ubuntu 24.04, use:
 
 ```bash
-sudo apt install ros-jazzy-teleop-twist-keyboard
+sudo apt install python3-requests
 ```
 
 ---
 
 # 2. Create a ROS 2 Workspace
 
-Create a workspace:
+Create a workspace if you do not already have one:
 
 ```bash
-
+mkdir -p ~/ros2_ws/src
 cd ~/ros2_ws/src
 ```
 
@@ -82,10 +82,9 @@ cd robotino_drive
 
 # 4. Create the Python Node
 
-Create the Python node:
+Open the Python node file:
 
 ```bash
-
 gedit robotino_drive/robotino_drive_node.py
 ```
 
@@ -97,9 +96,6 @@ Add the following code.
 
 ```python
 #!/usr/bin/env python3
-
-import json
-import urllib.parse
 
 import requests
 
@@ -113,8 +109,6 @@ class RobotinoDriveNode(Node):
     def __init__(self):
         super().__init__('robotino_drive_node')
 
-        self.robotino_ip = "172.26.1.1"
-
         self.subscription = self.create_subscription(
             Twist,
             '/cmd_vel',
@@ -126,36 +120,42 @@ class RobotinoDriveNode(Node):
 
     def cmd_vel_callback(self, msg):
 
+        # Direct mapping from ROS 2 /cmd_vel to Robotino velocity command.
+        #
+        # Robotino web interface uses:
+        # vx    = forward/backward velocity
+        # vy    = sideways velocity
+        # omega = rotational velocity
+        #
+        # Change the signs below if the robot moves in the opposite direction.
+
         vx = round(msg.linear.x, 2)
         vy = round(msg.linear.y, 2)
-        omega = round(msg.angular.z, 2)
-
-        cmd = {
-            "TYPE": "velDrive",
-            "vx": vx,
-            "vy": vy,
-            "omega": omega
-        }
-
-        json_cmd = json.dumps(cmd)
+        omega = round(msg.angular.z * 30.0, 2)
 
         url = (
-            f"http://{self.robotino_ip}/fcgi-bin/?"
-            f"{urllib.parse.quote(json_cmd)}"
+            'http://172.26.1.1/fcgi-bin/'
+            '?{%22TYPE%22:%22velDrive%22,'
+            f'%20%22vx%22:{vx},'
+            f'%20%22vy%22:{vy},'
+            f'%20%22omega%22:{omega}'
+            '}'
         )
 
         try:
-            response = requests.get(url, timeout=0.2)
+            response = requests.get(url, timeout=3)
 
             self.get_logger().info(
-                f"vx={vx}, vy={vy}, omega={omega}"
+                f'Sent vx={vx}, vy={vy}, omega={omega}, '
+                f'Status Code: {response.status_code}'
             )
 
         except Exception as e:
-            self.get_logger().error(f"Connection Error: {e}")
+            self.get_logger().error(str(e))
 
 
 def main(args=None):
+
     rclpy.init(args=args)
 
     node = RobotinoDriveNode()
@@ -163,6 +163,7 @@ def main(args=None):
     rclpy.spin(node)
 
     node.destroy_node()
+
     rclpy.shutdown()
 
 
@@ -172,7 +173,49 @@ if __name__ == '__main__':
 
 ---
 
-# 6. Make the File Executable
+# 6. Important Note About Direction Mapping
+
+If forward and backward motion are reversed, change:
+
+```python
+vx = round(msg.linear.x, 2)
+```
+
+to:
+
+```python
+vx = round(-msg.linear.x, 2)
+```
+
+If sideways motion is reversed, change:
+
+```python
+vy = round(msg.linear.y, 2)
+```
+
+to:
+
+```python
+vy = round(-msg.linear.y, 2)
+```
+
+If rotation is reversed, change:
+
+```python
+omega = round(msg.angular.z * 30.0, 2)
+```
+
+to:
+
+```python
+omega = round(-msg.angular.z * 30.0, 2)
+```
+
+---
+
+# 7. Make the Python File Executable
+
+Run:
 
 ```bash
 chmod +x robotino_drive/robotino_drive_node.py
@@ -180,7 +223,7 @@ chmod +x robotino_drive/robotino_drive_node.py
 
 ---
 
-# 7. Modify `setup.py`
+# 8. Modify `setup.py`
 
 Open:
 
@@ -189,7 +232,7 @@ cd ..
 gedit setup.py
 ```
 
-Replace the `entry_points` section with:
+Find the `entry_points` section and replace it with:
 
 ```python
 entry_points={
@@ -201,7 +244,7 @@ entry_points={
 
 ---
 
-# 8. Modify `package.xml`
+# 9. Modify `package.xml`
 
 Open:
 
@@ -218,7 +261,7 @@ Add the following dependencies inside the package:
 
 ---
 
-# 9. Build the Package
+# 10. Build the Package
 
 Go to the workspace:
 
@@ -226,10 +269,10 @@ Go to the workspace:
 cd ~/ros2_ws
 ```
 
-Build:
+Build the package:
 
 ```bash
-colcon build
+colcon build --packages-select robotino_drive
 ```
 
 Source the workspace:
@@ -240,9 +283,9 @@ source install/setup.bash
 
 ---
 
-# 10. Connect to the Robotino Network
+# 11. Connect to the Robotino Network
 
-Connect the computer to the Robotino Wi-Fi network.
+Connect your computer to the Robotino Wi-Fi network.
 
 Check communication:
 
@@ -250,50 +293,88 @@ Check communication:
 ping 172.26.1.1
 ```
 
----
-
-# 11. Run the Robotino Drive Node
-
-Terminal 1:
+You can also test the working Robotino velocity command directly:
 
 ```bash
-cd ~/robotino_ws
-source install/setup.bash
+python3 -c "import requests; print(requests.get('http://172.26.1.1/fcgi-bin/?{%22TYPE%22:%22velDrive%22,%20%22vx%22:0,%20%22vy%22:-0.3,%20%22omega%22:0}', timeout=3).status_code)"
+```
 
+If the status code is `200`, the Robotino web API is reachable.
+
+---
+
+# 12. Run the Robotino Drive Node
+
+Open Terminal 1:
+
+```bash
+cd ~/ros2_ws
+source install/setup.bash
 ros2 run robotino_drive robotino_drive_node
 ```
 
----
-
-# 12. Run the Keyboard Teleoperation Node
-
-Terminal 2:
-
-```bash
-source /opt/ros/jazzy/setup.bash
-
-ros2 run teleop_twist_keyboard teleop_twist_keyboard
-```
-
----
-
-# 13. Keyboard Controls
+You should see:
 
 ```text
-Moving around:
-
-   u    i    o
-   j    k    l
-   m    ,    .
-
-q/z : increase/decrease max speeds
-w/x : increase/decrease linear speed
-e/c : increase/decrease angular speed
+Robotino Drive Node Started
 ```
 
 ---
 
-# 14. Understanding the Velocity Commands
+# 13. Test Motion Using `/cmd_vel`
+
+Open Terminal 2:
+
+```bash
+cd ~/ros2_ws
+source install/setup.bash
+```
+
+## Move Forward
+
+```bash
+ros2 topic pub /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.3, y: 0.0, z: 0.0}, angular: {x: 0.0, y: 0.0, z: 0.0}}" -r 5
+```
+
+## Move Backward
+
+```bash
+ros2 topic pub /cmd_vel geometry_msgs/msg/Twist "{linear: {x: -0.3, y: 0.0, z: 0.0}, angular: {x: 0.0, y: 0.0, z: 0.0}}" -r 5
+```
+
+## Move Sideways Left
+
+```bash
+ros2 topic pub /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.0, y: 0.3, z: 0.0}, angular: {x: 0.0, y: 0.0, z: 0.0}}" -r 5
+```
+
+## Move Sideways Right
+
+```bash
+ros2 topic pub /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.0, y: -0.3, z: 0.0}, angular: {x: 0.0, y: 0.0, z: 0.0}}" -r 5
+```
+
+## Rotate Left
+
+```bash
+ros2 topic pub /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.0, y: 0.0, z: 0.0}, angular: {x: 0.0, y: 0.0, z: 1.0}}" -r 5
+```
+
+## Rotate Right
+
+```bash
+ros2 topic pub /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.0, y: 0.0, z: 0.0}, angular: {x: 0.0, y: 0.0, z: -1.0}}" -r 5
+```
+
+## Stop
+
+```bash
+ros2 topic pub /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.0, y: 0.0, z: 0.0}, angular: {x: 0.0, y: 0.0, z: 0.0}}" -1
+```
+
+---
+
+# 14. Understanding the Velocity Command
 
 Robotino uses omnidirectional drive control.
 
@@ -308,32 +389,23 @@ The command format is:
 }
 ```
 
-Where:
-
 | Parameter | Description |
 |---|---|
 | `vx` | Forward/backward velocity |
 | `vy` | Sideways velocity |
 | `omega` | Rotational velocity |
 
-Example:
+The ROS 2 node builds a URL in the same format used by the Robotino web interface:
 
-```json
-{
-  "TYPE": "velDrive",
-  "vx": 0.3,
-  "vy": 0.0,
-  "omega": 0.0
-}
+```text
+http://172.26.1.1/fcgi-bin/?{%22TYPE%22:%22velDrive%22,%20%22vx%22:0.3,%20%22vy%22:0,%20%22omega%22:0}
 ```
-
-moves Robotino forward.
 
 ---
 
 # 15. Stop Command
 
-Robotino stops when all velocities are zero:
+Robotino stops when all velocity values are zero:
 
 ```json
 {
@@ -344,77 +416,86 @@ Robotino stops when all velocities are zero:
 }
 ```
 
----
-
-# 16. Testing the API Manually
-
-You can directly test Robotino motion using a browser.
-
-Example:
+The equivalent URL is:
 
 ```text
-http://172.26.1.1/fcgi-bin/?{"TYPE":"velDrive","vx":0.2,"vy":0,"omega":0}
-```
-
-Or using Python:
-
-```python
-import requests
-
-url = 'http://172.26.1.1/fcgi-bin/?{"TYPE":"velDrive","vx":0.2,"vy":0,"omega":0}'
-
-requests.get(url)
+http://172.26.1.1/fcgi-bin/?{%22TYPE%22:%22velDrive%22,%20%22vx%22:0,%20%22vy%22:0,%20%22omega%22:0}
 ```
 
 ---
 
-# 17. Common Issues
+# 16. Common Issues
 
 ## Robotino does not move
 
 Check:
 
-- Robotino Wi-Fi connection
-- IP address
-- Ping communication
-- Emergency stop status
+- Robotino is powered on
+- Emergency stop is released
+- Computer is connected to Robotino Wi-Fi
+- Robotino IP address is `172.26.1.1`
+- The browser command works
+- The ROS 2 node prints `Status Code: 200`
 
 ---
 
-## Python requests module missing
+## Python command works but ROS 2 node does not move Robotino
 
-Install:
+Rebuild and source the workspace again:
 
 ```bash
-pip install requests
+cd ~/ros2_ws
+colcon build --packages-select robotino_drive
+source install/setup.bash
+```
+
+Make sure the Python file is executable:
+
+```bash
+chmod +x ~/ros2_ws/src/robotino_drive/robotino_drive/robotino_drive_node.py
+```
+
+Also confirm that the correct file is being used by ROS 2:
+
+```bash
+ros2 pkg prefix robotino_drive
 ```
 
 ---
 
-## ROS 2 package not found
+## Robot moves sideways instead of forward
 
-Ensure the workspace is sourced:
+Swap or change the sign of `vx` and `vy` in the Python code.
 
-```bash
-source ~/robotino_ws/install/setup.bash
+For example, if the robot moves sideways when you publish `linear.x`, change:
+
+```python
+vx = round(msg.linear.x, 2)
+vy = round(msg.linear.y, 2)
+```
+
+to:
+
+```python
+vx = round(msg.linear.y, 2)
+vy = round(msg.linear.x, 2)
 ```
 
 ---
 
-# 18. Summary
+# 17. Summary
 
 In this tutorial, you:
 
-- Created a ROS 2 Jazzy package
+- Created a ROS 2 Jazzy Python package
+- Created a Robotino drive node
 - Subscribed to `/cmd_vel`
-- Sent Robotino velocity commands using the `velDrive` API
-- Controlled Robotino using the ROS 2 keyboard teleoperation node
-- Learned how Robotino omnidirectional motion commands work
+- Sent Robotino `velDrive` commands using the CGI web API
+- Tested Robotino motion using direct ROS 2 topic publishing
 
 This forms the foundation for:
 
 - Autonomous navigation
-- Joystick control
-- ROS 2 teleoperation
+- Joystick-based control
 - Vision-based navigation
 - Mobile robot autonomy
