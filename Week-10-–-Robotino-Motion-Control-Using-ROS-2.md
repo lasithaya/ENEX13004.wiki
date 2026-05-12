@@ -131,7 +131,7 @@ class RobotinoDriveNode(Node):
 
         vx = round(msg.linear.x, 2)
         vy = round(msg.linear.y, 2)
-        omega = round(msg.angular.z * 30.0, 2)
+        omega = round(msg.angular.z, 2)
 
         url = (
             'http://172.26.1.1/fcgi-bin/'
