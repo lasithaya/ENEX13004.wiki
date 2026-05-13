@@ -2,25 +2,32 @@
 
 ## 1. Aim
 
-In this tutorial, you will create a ROS 2 Python package to move the Elephant Robotics myCobot 320 Pi robotic arm using Cartesian coordinates.
+In this tutorial, you will create a ROS 2 Python package to move the Elephant Robotics myCobot 320 Pi robotic arm using Cartesian XYZ coordinates.
 
-This tutorial uses:
+The tutorial uses the `pymycobot` Python library and ROS 2 Jazzy.
 
-```python
-MyCobot('/dev/ttyAMA0', 115200)
-```
+The robot will:
 
-The robot will always start from the home joint position:
-
-```python
-[0, 0, 0, 0, 0, 0]
-```
+1. Connect to the myCobot 320 Pi.
+2. Start from the home joint position.
+3. Move to several XYZ coordinate positions.
+4. Use `mc.is_in_position()` to wait until each target position is reached.
+5. Return to the home position.
+6. Power off the robot arm safely.
 
 ---
 
 ## 2. Workspace
 
-You can use either `mycobot_ws` or `calcon_ws`. This tutorial uses `mycobot_ws`.
+You can use either `mycobot_ws` or `calcon_ws`.
+
+This tutorial uses:
+
+```bash
+~/mycobot_ws
+```
+
+Create the workspace:
 
 ```bash
 mkdir -p ~/mycobot_ws/src
@@ -29,7 +36,7 @@ cd ~/mycobot_ws/src
 
 ---
 
-## 3. Create the ROS 2 Package
+## 3. Create the ROS 2 Python Package
 
 ```bash
 ros2 pkg create --build-type ament_python mycobot_xyz_move
@@ -43,15 +50,45 @@ cd ~/mycobot_ws/src/mycobot_xyz_move
 
 ---
 
-## 4. Install pymycobot
+## 4. Install Required Python Library
+
+Install `pymycobot`:
 
 ```bash
 pip3 install pymycobot
 ```
 
+If you get a permission error, use:
+
+```bash
+pip3 install --user pymycobot
+```
+
 ---
 
-## 5. Create the Python Node
+## 5. Check the Robot Serial Port
+
+For the myCobot 320 Pi, this tutorial uses:
+
+```python
+MyCobot('/dev/ttyAMA0', 115200)
+```
+
+Check whether the port exists:
+
+```bash
+ls /dev/ttyAMA0
+```
+
+Give permission to access the serial port:
+
+```bash
+sudo chmod 666 /dev/ttyAMA0
+```
+
+---
+
+## 6. Create the Python Node
 
 Go to the Python source folder:
 
@@ -78,6 +115,7 @@ import time
 
 
 class XYZMove(Node):
+
     def __init__(self):
         super().__init__('xyz_move')
 
@@ -86,47 +124,107 @@ class XYZMove(Node):
 
         self.get_logger().info('Connected to myCobot 320 Pi')
 
+    def wait_until_position(self, target_position, position_type, timeout=10):
+        """
+        Wait until the robot reaches the required target position.
+
+        target_position:
+            Joint angles or XYZ coordinates.
+
+        position_type:
+            0 = joint angle position
+            1 = Cartesian coordinate position
+
+        timeout:
+            Maximum waiting time in seconds.
+        """
+
+        start = time.time()
+
+        while not self.mc.is_in_position(target_position, position_type):
+
+            # Continue the robot movement
+            self.mc.resume()
+
+            # Allow the robot to move for a short period
+            time.sleep(0.5)
+
+            # Pause briefly and check the position again
+            self.mc.pause()
+
+            # Stop if the robot takes too long
+            if time.time() - start > timeout:
+                self.get_logger().warn('Movement timeout reached. Stopping robot.')
+                self.mc.stop()
+                break
+
+        self.get_logger().info('Target position reached or timeout completed')
+
     def move_robot(self):
+
         try:
-            # Always start from the home joint position
+            # ----------------------------------------------------------
+            # Step 1: Always start from the home joint position
+            # ----------------------------------------------------------
+            home_position = [0, 0, 0, 0, 0, 0]
+
             self.get_logger().info('Moving to home position...')
-            self.mc.send_angles([0, 0, 0, 0, 0, 0], 40)
-            time.sleep(4)
+            self.mc.send_angles(home_position, 40)
+
+            # position_type = 0 because this is a joint-angle position
+            self.wait_until_position(home_position, 0, timeout=12)
 
             # Read current Cartesian coordinates
             coords = self.mc.get_coords()
             self.get_logger().info(f'Current coordinates after homing: {coords}')
 
-            # Safe Cartesian coordinates for myCobot 320 Pi workspace
-            # Format: [x, y, z, rx, ry, rz]
-            # x, y, z are in mm
-            # rx, ry, rz are end-effector orientation angles
+            # ----------------------------------------------------------
+            # Step 2: Move to safe XYZ coordinate positions
+            # ----------------------------------------------------------
+            # Coordinate format:
+            # [x, y, z, rx, ry, rz]
+            #
+            # x, y, z are in millimetres
+            # rx, ry, rz describe the end-effector orientation
+            #
+            # position_type = 1 because these are Cartesian coordinates
+
+            pos1 = [160, 0, 220, -170, 0, 0]
+            pos2 = [200, 0, 220, -170, 0, 0]
+            pos3 = [180, 60, 220, -170, 0, 0]
+            pos4 = [180, -60, 220, -170, 0, 0]
 
             self.get_logger().info('Moving to Position 1...')
-            self.mc.send_coords([160, 0, 220, -170, 0, 0], 40, 1)
-            time.sleep(4)
+            self.mc.send_coords(pos1, 40, 1)
+            self.wait_until_position(pos1, 1, timeout=12)
 
             self.get_logger().info('Moving to Position 2...')
-            self.mc.send_coords([200, 0, 220, -170, 0, 0], 40, 1)
-            time.sleep(4)
+            self.mc.send_coords(pos2, 40, 1)
+            self.wait_until_position(pos2, 1, timeout=12)
 
             self.get_logger().info('Moving to Position 3...')
-            self.mc.send_coords([180, 60, 220, -170, 0, 0], 40, 1)
-            time.sleep(4)
+            self.mc.send_coords(pos3, 40, 1)
+            self.wait_until_position(pos3, 1, timeout=12)
 
             self.get_logger().info('Moving to Position 4...')
-            self.mc.send_coords([180, -60, 220, -170, 0, 0], 40, 1)
-            time.sleep(4)
+            self.mc.send_coords(pos4, 40, 1)
+            self.wait_until_position(pos4, 1, timeout=12)
 
-            # Example: change only one coordinate
-            self.get_logger().info('Changing only Z coordinate...')
+            # ----------------------------------------------------------
+            # Step 3: Change only one coordinate
+            # ----------------------------------------------------------
+            self.get_logger().info('Changing only the Z coordinate...')
             self.mc.send_coord(Coord.Z.value, 260, 35)
+
+            # Give enough time for single-coordinate motion
             time.sleep(4)
 
-            # Return to home joint position
+            # ----------------------------------------------------------
+            # Step 4: Return to home position
+            # ----------------------------------------------------------
             self.get_logger().info('Returning to home position...')
-            self.mc.send_angles([0, 0, 0, 0, 0, 0], 40)
-            time.sleep(4)
+            self.mc.send_angles(home_position, 40)
+            self.wait_until_position(home_position, 0, timeout=12)
 
             self.get_logger().info('XYZ movement completed successfully')
 
@@ -135,19 +233,22 @@ class XYZMove(Node):
 
         finally:
             try:
-                self.get_logger().info('Releasing all servos...')
-                self.mc.release_all_servos()
+                self.get_logger().info('Powering off robot arm...')
+                self.mc.power_off()
             except:
                 pass
 
 
 def main(args=None):
+
     rclpy.init(args=args)
 
     node = XYZMove()
+
     node.move_robot()
 
     node.destroy_node()
+
     rclpy.shutdown()
 
 
@@ -157,7 +258,7 @@ if __name__ == '__main__':
 
 ---
 
-## 6. Make the File Executable
+## 7. Make the Python File Executable
 
 ```bash
 chmod +x xyz_move.py
@@ -165,12 +266,17 @@ chmod +x xyz_move.py
 
 ---
 
-## 7. Edit `setup.py`
+## 8. Edit `setup.py`
 
 Go back to the package folder:
 
 ```bash
 cd ~/mycobot_ws/src/mycobot_xyz_move
+```
+
+Open `setup.py`:
+
+```bash
 gedit setup.py
 ```
 
@@ -217,7 +323,7 @@ setup(
 
 ---
 
-## 8. Check `package.xml`
+## 9. Edit `package.xml`
 
 Open `package.xml`:
 
@@ -231,12 +337,43 @@ Make sure it includes:
 <depend>rclpy</depend>
 ```
 
+Example:
+
+```xml
+<?xml version="1.0"?>
+<package format="3">
+  <name>mycobot_xyz_move</name>
+  <version>0.0.0</version>
+  <description>ROS 2 package to move myCobot 320 Pi using XYZ coordinates</description>
+  <maintainer email="student@example.com">student</maintainer>
+  <license>Apache-2.0</license>
+
+  <depend>rclpy</depend>
+
+  <test_depend>ament_copyright</test_depend>
+  <test_depend>ament_flake8</test_depend>
+  <test_depend>ament_pep257</test_depend>
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>
+```
+
 ---
 
-## 9. Build the Workspace
+## 10. Build the Workspace
+
+Go to the workspace folder:
 
 ```bash
 cd ~/mycobot_ws
+```
+
+Build the package:
+
+```bash
 colcon build --symlink-install
 ```
 
@@ -248,7 +385,7 @@ source install/setup.bash
 
 ---
 
-## 10. Run the Node
+## 11. Run the Node
 
 ```bash
 ros2 run mycobot_xyz_move xyz_move
@@ -256,9 +393,30 @@ ros2 run mycobot_xyz_move xyz_move
 
 ---
 
-## 11. Coordinate Format
+## 12. Expected Output
 
-The command below moves the end-effector to a Cartesian pose:
+You should see messages similar to:
+
+```bash
+[INFO] [xyz_move]: Connected to myCobot 320 Pi
+[INFO] [xyz_move]: Moving to home position...
+[INFO] [xyz_move]: Target position reached or timeout completed
+[INFO] [xyz_move]: Current coordinates after homing: [...]
+[INFO] [xyz_move]: Moving to Position 1...
+[INFO] [xyz_move]: Moving to Position 2...
+[INFO] [xyz_move]: Moving to Position 3...
+[INFO] [xyz_move]: Moving to Position 4...
+[INFO] [xyz_move]: Changing only the Z coordinate...
+[INFO] [xyz_move]: Returning to home position...
+[INFO] [xyz_move]: XYZ movement completed successfully
+[INFO] [xyz_move]: Powering off robot arm...
+```
+
+---
+
+## 13. Coordinate Format
+
+The command below moves the robot end-effector to a Cartesian pose:
 
 ```python
 self.mc.send_coords([160, 0, 220, -170, 0, 0], 40, 1)
@@ -281,7 +439,7 @@ ry = Rotation around Y axis
 rz = Rotation around Z axis
 ```
 
-For the myCobot 320 Pi, use moderate values first. The example coordinates used in this tutorial keep the arm close to the centre of its working area:
+Example positions used in this tutorial:
 
 ```text
 [160,   0, 220, -170, 0, 0]
@@ -290,9 +448,50 @@ For the myCobot 320 Pi, use moderate values first. The example coordinates used 
 [180, -60, 220, -170, 0, 0]
 ```
 
+These positions are selected to keep the robot close to the centre of its workspace.
+
 ---
 
-## 12. Why Start from Home Position?
+## 14. Understanding `is_in_position()`
+
+The command:
+
+```python
+self.mc.is_in_position(target_position, position_type)
+```
+
+checks whether the robot has reached the required position.
+
+The second argument defines the position type:
+
+```text
+0 = joint angle position
+1 = Cartesian coordinate position
+```
+
+For joint angles:
+
+```python
+self.mc.is_in_position([0, 0, 0, 0, 0, 0], 0)
+```
+
+For XYZ coordinates:
+
+```python
+self.mc.is_in_position([160, 0, 220, -170, 0, 0], 1)
+```
+
+The helper function used in this tutorial is:
+
+```python
+def wait_until_position(self, target_position, position_type, timeout=10):
+```
+
+This function repeatedly checks the robot position until the target is reached or the timeout is exceeded.
+
+---
+
+## 15. Why Start from Home Position?
 
 The robot starts from:
 
@@ -300,11 +499,13 @@ The robot starts from:
 self.mc.send_angles([0, 0, 0, 0, 0, 0], 40)
 ```
 
-This makes the movement more repeatable and safer because the robot begins from a known joint configuration before moving to Cartesian coordinates.
+This makes the movement more repeatable because the robot starts from a known joint configuration before moving to Cartesian coordinates.
+
+The robot also returns to home position at the end of the program.
 
 ---
 
-## 13. Important Safety Notes
+## 16. Important Safety Notes
 
 Before running the code:
 
@@ -314,10 +515,11 @@ Before running the code:
 4. Avoid sudden large changes in `x`, `y`, or `z`.
 5. Check that the robot does not collide with the table or nearby objects.
 6. Be ready to stop the program if the robot moves unexpectedly.
+7. Do not run the program unattended.
 
 ---
 
-## 14. Common Errors
+## 17. Common Errors
 
 ### Error: Robot does not move
 
@@ -339,8 +541,25 @@ sudo chmod 666 /dev/ttyAMA0
 pip3 install pymycobot
 ```
 
+### Error: Robot stops before reaching the position
+
+The timeout may be too short. Increase the timeout value:
+
+```python
+self.wait_until_position(pos1, 1, timeout=20)
+```
+
 ---
 
-## 15. Summary
+## 18. Summary
 
-In this tutorial, you created a ROS 2 Python package to move the Elephant Robotics myCobot 320 Pi robotic arm using XYZ Cartesian coordinates. The robot starts from the home joint position, moves through safe Cartesian positions within the robot workspace, changes one coordinate using `send_coord()`, and then returns to the home position.
+In this tutorial, you created a ROS 2 Python package to move the Elephant Robotics myCobot 320 Pi robotic arm using XYZ Cartesian coordinates.
+
+The robot:
+
+1. Connects through `/dev/ttyAMA0` at baud rate `115200`.
+2. Starts from the home position `[0, 0, 0, 0, 0, 0]`.
+3. Moves through safe Cartesian positions.
+4. Uses `mc.is_in_position()` to check whether each target position has been reached.
+5. Returns to the home position.
+6. Powers off safely after operation.
