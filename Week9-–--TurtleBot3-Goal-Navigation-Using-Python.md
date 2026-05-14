@@ -1,4 +1,4 @@
-# Week 8 – ROS 2 Jazzy TurtleBot3 Goal Navigation Using Python
+# Week 9 – ROS 2 Jazzy TurtleBot3 Goal Navigation Using Python
 
 
 ---
