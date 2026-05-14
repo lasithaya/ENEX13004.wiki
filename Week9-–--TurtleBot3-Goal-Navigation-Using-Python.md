@@ -62,13 +62,17 @@ Install TurtleBot3 and Navigation2 packages:
 
 ```bash
 sudo apt update
-sudo apt install ros-jazzy-turtlebot3
-sudo apt install ros-jazzy-turtlebot3-gazebo
-sudo apt install ros-jazzy-turtlebot3-navigation2
-sudo apt install ros-jazzy-navigation2
-sudo apt install ros-jazzy-nav2-bringup
-sudo apt install ros-jazzy-nav2-msgs
-sudo apt install python3-colcon-common-extensions
+sudo apt full-upgrade
+sudo apt install --reinstall \
+  ros-jazzy-nav2-msgs \
+  ros-jazzy-navigation2 \
+  ros-jazzy-nav2-bringup \
+  ros-jazzy-rmw-fastrtps-cpp \
+  ros-jazzy-rosidl-typesupport-fastrtps-cpp \
+  libfastcdr-dev \
+  libfastrtps-dev
+
+sudo ldconfig
 ```
 
 ---
