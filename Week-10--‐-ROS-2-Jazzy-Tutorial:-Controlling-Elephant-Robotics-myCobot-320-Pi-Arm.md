@@ -98,10 +98,7 @@ class SimpleMove(Node):
     def __init__(self):
         super().__init__('simple_move')
 
-        
-        
-
-        
+        self.mc = MyCobot('/dev/ttyAMA0', 115200)
 
         self.get_logger().info('Connected to myCobot 320 Pi')
 
