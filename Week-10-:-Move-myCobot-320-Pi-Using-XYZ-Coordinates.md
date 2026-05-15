@@ -114,218 +114,63 @@ from pymycobot.genre import Coord
 import time
 
 
-class XYZMove(Node):
-
+class MyCobotXYZMove(Node):
     def __init__(self):
-        super().__init__('xyz_move')
+        super().__init__('mycobot_xyz_move_node')
 
-        # Serial port and baud rate for myCobot 320 Pi
         self.mc = MyCobot('/dev/ttyAMA0', 115200)
-
         self.get_logger().info('Connected to myCobot 320 Pi')
-
-    def wait_until_position(self, target_position, position_type, timeout=20):
-        """
-        Wait until the robot reaches the target position.
-
-        position_type:
-            0 = joint angle position
-            1 = Cartesian coordinate position
-        """
-
-        start = time.time()
-
-        while not self.mc.is_in_position(target_position, position_type):
-
-            # Continue robot movement
-            self.mc.resume()
-
-            # Allow robot to move
-            time.sleep(0.5)
-
-            # Pause briefly and check position again
-            self.mc.pause()
-
-            # Timeout protection
-            if time.time() - start > timeout:
-                self.get_logger().warn(
-                    'Movement timeout reached. Stopping robot.'
-                )
-
-                self.mc.stop()
-                break
-
-        self.get_logger().info(
-            'Target position reached or timeout completed'
-        )
 
     def move_robot(self):
 
-        try:
+        # Move robot to home position
+        self.get_logger().info('Moving to home position...')
+        self.mc.send_angles([0, 0, 0, 0, 0, 0], 50)
+        time.sleep(5)
 
-            # ----------------------------------------------------------
-            # Power on robot arm
-            # ----------------------------------------------------------
-            self.get_logger().info('Powering on robot arm...')
-            self.mc.power_on()
+        # Get coordinates after home position
+        home_coords = self.mc.get_coords()
+        self.get_logger().info(f'Home position coordinates: {home_coords}')
 
-            # Allow servos to initialise
-            time.sleep(2)
+        # Move to first XYZ position
+        self.get_logger().info('Moving to first XYZ position...')
+        self.mc.send_coords([187.8, 42.1, 183.3, -159.6], 80, 0)
+        time.sleep(4)
 
-            # ----------------------------------------------------------
-            # Home position
-            # ----------------------------------------------------------
-            home_position = [0, 0, 0, 0, 0, 0]
+        coords_1 = self.mc.get_coords()
+        self.get_logger().info(f'Coordinates after first move: {coords_1}')
 
-            self.get_logger().info('Moving to home position...')
+        # Move to second XYZ position
+        self.get_logger().info('Moving to second XYZ position...')
+        self.mc.send_coords([207.9, 47, 49.3, -159.69], 80, 0)
+        time.sleep(4)
 
-            self.mc.send_angles(home_position, 40)
+        coords_2 = self.mc.get_coords()
+        self.get_logger().info(f'Coordinates after second move: {coords_2}')
 
-            # Wait until home position is reached
-            self.wait_until_position(
-                home_position,
-                0,
-                timeout=25
-            )
+        # Change only the X coordinate
+        self.get_logger().info('Changing only the X coordinate...')
+        self.mc.send_coord(Coord.X.value, 20, 50)
+        time.sleep(4)
 
-            # ----------------------------------------------------------
-            # Read current coordinates
-            # ----------------------------------------------------------
-            coords = self.mc.get_coords()
+        final_coords = self.mc.get_coords()
+        self.get_logger().info(f'Final coordinates: {final_coords}')
 
-            self.get_logger().info(
-                f'Current coordinates after homing: {coords}'
-            )
-
-            # ----------------------------------------------------------
-            # Safe XYZ positions for myCobot 320 Pi
-            # Format:
-            # [x, y, z, rx, ry, rz]
-            # ----------------------------------------------------------
-
-            pos1 = [160, 0, 220, -170, 0, 0]
-
-            pos2 = [200, 0, 220, -170, 0, 0]
-
-            pos3 = [180, 60, 220, -170, 0, 0]
-
-            pos4 = [180, -60, 220, -170, 0, 0]
-
-            # ----------------------------------------------------------
-            # Move to Position 1
-            # ----------------------------------------------------------
-            self.get_logger().info('Moving to Position 1...')
-
-            self.mc.send_coords(pos1, 40, 1)
-
-            self.wait_until_position(
-                pos1,
-                1,
-                timeout=25
-            )
-
-            # ----------------------------------------------------------
-            # Move to Position 2
-            # ----------------------------------------------------------
-            self.get_logger().info('Moving to Position 2...')
-
-            self.mc.send_coords(pos2, 40, 1)
-
-            self.wait_until_position(
-                pos2,
-                1,
-                timeout=25
-            )
-
-            # ----------------------------------------------------------
-            # Move to Position 3
-            # ----------------------------------------------------------
-            self.get_logger().info('Moving to Position 3...')
-
-            self.mc.send_coords(pos3, 40, 1)
-
-            self.wait_until_position(
-                pos3,
-                1,
-                timeout=25
-            )
-
-            # ----------------------------------------------------------
-            # Move to Position 4
-            # ----------------------------------------------------------
-            self.get_logger().info('Moving to Position 4...')
-
-            self.mc.send_coords(pos4, 40, 1)
-
-            self.wait_until_position(
-                pos4,
-                1,
-                timeout=25
-            )
-
-            # ----------------------------------------------------------
-            # Change only Z coordinate
-            # ----------------------------------------------------------
-            self.get_logger().info(
-                'Changing only the Z coordinate...'
-            )
-
-            self.mc.send_coord(
-                Coord.Z.value,
-                260,
-                35
-            )
-
-            # Extra wait for single-coordinate movement
-            time.sleep(5)
-
-            # ----------------------------------------------------------
-            # Return to home position
-            # ----------------------------------------------------------
-            self.get_logger().info(
-                'Returning to home position...'
-            )
-
-            self.mc.send_angles(home_position, 40)
-
-            self.wait_until_position(
-                home_position,
-                0,
-                timeout=25
-            )
-
-            self.get_logger().info(
-                'XYZ movement completed successfully'
-            )
-
-        except Exception as e:
-
-            self.get_logger().error(f'Error: {e}')
-
-        finally:
-
-            try:
-                self.get_logger().info(
-                    'Powering off robot arm...'
-                )
-
-                self.mc.power_off()
-
-            except:
-                pass
+        self.get_logger().info('Movement complete')
 
 
 def main(args=None):
-
     rclpy.init(args=args)
 
-    node = XYZMove()
+    node = MyCobotXYZMove()
 
-    node.move_robot()
-
-    node.destroy_node()
-
-    rclpy.shutdown()
+    try:
+        node.move_robot()
+    except Exception as e:
+        node.get_logger().error(f'Error: {e}')
+    finally:
+        node.destroy_node()
+        rclpy.shutdown()
 
 
 if __name__ == '__main__':
