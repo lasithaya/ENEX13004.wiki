@@ -142,15 +142,15 @@ class MyCobotXYZMove(Node):
 
         # Move to second XYZ position
         self.get_logger().info('Moving to second XYZ position...')
-        self.mc.send_coords([207.9, 47, 49.3, -159.69], 80, 0)
+        self.mc.send_coords([200, -120, 300, 180, 0, 0], 40, 0)
         time.sleep(4)
 
         coords_2 = self.mc.get_coords()
         self.get_logger().info(f'Coordinates after second move: {coords_2}')
 
-        # Change only the X coordinate
-        self.get_logger().info('Changing only the X coordinate...')
-        self.mc.send_coord(Coord.X.value, 20, 50)
+        # Change only the z coordinate
+        self.get_logger().info('Changing only the z coordinate...')
+        self.mc.send_coords([200, -120, 350, 180, 0, 0], 40, 0)
         time.sleep(4)
 
         final_coords = self.mc.get_coords()
