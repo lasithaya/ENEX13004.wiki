@@ -109,30 +109,38 @@ class RobotinoDriveNode(Node):
     def __init__(self):
         super().__init__('robotino_drive_node')
 
+        # Subscribe only to the latest velocity command
         self.subscription = self.create_subscription(
             Twist,
             '/cmd_vel',
             self.cmd_vel_callback,
-            10
+            1
         )
+
+        # Store previous command
+        self.previous_command = None
 
         self.get_logger().info('Robotino Drive Node Started')
 
     def cmd_vel_callback(self, msg):
 
-        # Direct mapping from ROS 2 /cmd_vel to Robotino velocity command.
-        #
-        # Robotino web interface uses:
-        # vx    = forward/backward velocity
-        # vy    = sideways velocity
-        # omega = rotational velocity
-        #
-        # Change the signs below if the robot moves in the opposite direction.
+        # Convert ROS2 Twist message to Robotino velocity values
 
         vx = round(msg.linear.x, 2)
         vy = round(msg.linear.y, 2)
         omega = round(msg.angular.z, 2)
 
+        # Current velocity command
+        current_command = (vx, vy, omega)
+
+        # Send command only if velocity changed
+        if current_command == self.previous_command:
+            return
+
+        # Update previous command
+        self.previous_command = current_command
+
+        # Robotino FastCGI velocity URL
         url = (
             'http://172.26.1.1/fcgi-bin/'
             '?{%22TYPE%22:%22velDrive%22,'
@@ -151,7 +159,7 @@ class RobotinoDriveNode(Node):
             )
 
         except Exception as e:
-            self.get_logger().error(str(e))
+            self.get_logger().error(f'HTTP Request Failed: {e}')
 
 
 def main(args=None):
@@ -160,7 +168,27 @@ def main(args=None):
 
     node = RobotinoDriveNode()
 
-    rclpy.spin(node)
+    try:
+        rclpy.spin(node)
+
+    except KeyboardInterrupt:
+
+        # Stop Robotino before shutting down
+        stop_url = (
+            'http://172.26.1.1/fcgi-bin/'
+            '?{%22TYPE%22:%22velDrive%22,'
+            '%20%22vx%22:0,'
+            '%20%22vy%22:0,'
+            '%20%22omega%22:0'
+            '}'
+        )
+
+        try:
+            requests.get(stop_url, timeout=3)
+        except:
+            pass
+
+        node.get_logger().info('Stopping Robotino...')
 
     node.destroy_node()
 
