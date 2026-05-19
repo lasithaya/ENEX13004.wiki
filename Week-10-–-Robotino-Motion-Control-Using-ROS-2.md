@@ -98,6 +98,7 @@ Add the following code.
 #!/usr/bin/env python3
 
 import requests
+import time
 
 import rclpy
 from rclpy.node import Node
@@ -109,7 +110,6 @@ class RobotinoDriveNode(Node):
     def __init__(self):
         super().__init__('robotino_drive_node')
 
-        # Subscribe only to the latest velocity command
         self.subscription = self.create_subscription(
             Twist,
             '/cmd_vel',
@@ -117,30 +117,90 @@ class RobotinoDriveNode(Node):
             1
         )
 
-        # Store previous command
-        self.previous_command = None
+        # Previous absolute velocity command
+        self.previous_command = (0.0, 0.0, 0.0)
 
-        self.get_logger().info('Robotino Drive Node Started')
+        # Last received /cmd_vel time
+        self.last_cmd_vel_time = time.time()
+
+        # Stop sending if no cmd_vel received
+        self.cmd_vel_timeout = 1.0
+
+        self.timer = self.create_timer(
+            0.1,
+            self.check_timeout
+        )
+
+        self.active = False
+
+        self.get_logger().info(
+            'Robotino Drive Node Started'
+        )
 
     def cmd_vel_callback(self, msg):
 
-        # Convert ROS2 Twist message to Robotino velocity values
+        self.last_cmd_vel_time = time.time()
+
+        self.active = True
 
         vx = round(msg.linear.x, 2)
         vy = round(msg.linear.y, 2)
         omega = round(msg.angular.z, 2)
 
-        # Current velocity command
         current_command = (vx, vy, omega)
 
-        # Send command only if velocity changed
-        if current_command == self.previous_command:
-            return
+        # Calculate incremental velocity
+        inc_vx = round(
+            current_command[0] - self.previous_command[0],
+            2
+        )
 
-        # Update previous command
+        inc_vy = round(
+            current_command[1] - self.previous_command[1],
+            2
+        )
+
+        inc_omega = round(
+            current_command[2] - self.previous_command[2],
+            2
+        )
+
+        # Send only incremental value
+        self.send_command(
+            inc_vx,
+            inc_vy,
+            inc_omega
+        )
+
         self.previous_command = current_command
 
-        # Robotino FastCGI velocity URL
+    def check_timeout(self):
+
+        current_time = time.time()
+
+        # Stop sending completely if timeout
+        if (
+            self.active and
+            (current_time - self.last_cmd_vel_time)
+            > self.cmd_vel_timeout
+        ):
+
+            self.get_logger().warn(
+                'No /cmd_vel received. '
+                'Stopping command transmission.'
+            )
+
+            self.active = False
+
+            # Reset previous command
+            self.previous_command = (
+                0.0,
+                0.0,
+                0.0
+            )
+
+    def send_command(self, vx, vy, omega):
+
         url = (
             'http://172.26.1.1/fcgi-bin/'
             '?{%22TYPE%22:%22velDrive%22,'
@@ -151,15 +211,37 @@ class RobotinoDriveNode(Node):
         )
 
         try:
-            response = requests.get(url, timeout=3)
+
+            response = requests.get(
+                url,
+                timeout=0.3
+            )
 
             self.get_logger().info(
-                f'Sent vx={vx}, vy={vy}, omega={omega}, '
-                f'Status Code: {response.status_code}'
+                f'Sent increment '
+                f'vx={vx}, '
+                f'vy={vy}, '
+                f'omega={omega}, '
+                f'Status={response.status_code}'
             )
 
         except Exception as e:
-            self.get_logger().error(f'HTTP Request Failed: {e}')
+
+            self.get_logger().error(
+                f'HTTP Request Failed: {e}'
+            )
+
+    def stop_robot(self):
+
+        self.send_command(
+            0.0,
+            0.0,
+            0.0
+        )
+
+        self.get_logger().info(
+            'Stopping Robotino...'
+        )
 
 
 def main(args=None):
@@ -169,26 +251,12 @@ def main(args=None):
     node = RobotinoDriveNode()
 
     try:
+
         rclpy.spin(node)
 
     except KeyboardInterrupt:
 
-        # Stop Robotino before shutting down
-        stop_url = (
-            'http://172.26.1.1/fcgi-bin/'
-            '?{%22TYPE%22:%22velDrive%22,'
-            '%20%22vx%22:0,'
-            '%20%22vy%22:0,'
-            '%20%22omega%22:0'
-            '}'
-        )
-
-        try:
-            requests.get(stop_url, timeout=3)
-        except:
-            pass
-
-        node.get_logger().info('Stopping Robotino...')
+        node.stop_robot()
 
     node.destroy_node()
 
