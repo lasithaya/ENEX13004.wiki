@@ -116,6 +116,7 @@ from geometry_msgs.msg import Twist
 
 
 class RobotinoObstacleAvoidance(Node):
+
     def __init__(self):
         super().__init__('robotino_obstacle_avoidance')
 
@@ -141,6 +142,7 @@ class RobotinoObstacleAvoidance(Node):
         self.get_logger().info('Robotino obstacle avoidance node started.')
 
     def distance_callback(self, msg):
+
         distances = list(msg.data)
 
         if len(distances) < 9:
@@ -148,30 +150,31 @@ class RobotinoObstacleAvoidance(Node):
             return
 
         valid_distances = [
-            d if math.isfinite(d) and 0.0 < d <= self.max_sensor_range else self.max_sensor_range
+            d if math.isfinite(d) and 0.0 < d <= self.max_sensor_range
+            else self.max_sensor_range
             for d in distances
         ]
 
-        front_left = valid_distances[0]
-        front_centre = valid_distances[1]
-        front_right = valid_distances[2]
-
-        right_side = valid_distances[3]
-        left_side = valid_distances[8]
-
-        front_distance = min(front_left, front_centre, front_right)
+        front_middle = valid_distances[0]
+        front_left = valid_distances[1]
+        front_right = valid_distances[8]
 
         cmd = Twist()
 
-        if front_distance < self.obstacle_threshold:
+        if front_left < self.obstacle_threshold:
             cmd.linear.x = 0.0
+            cmd.angular.z = -self.turn_speed
+            self.get_logger().info('Obstacle on left: turning right')
 
-            if left_side > right_side:
-                cmd.angular.z = self.turn_speed
-                self.get_logger().info('Obstacle detected: turning left')
-            else:
-                cmd.angular.z = -self.turn_speed
-                self.get_logger().info('Obstacle detected: turning right')
+        elif front_right < self.obstacle_threshold:
+            cmd.linear.x = 0.0
+            cmd.angular.z = self.turn_speed
+            self.get_logger().info('Obstacle on right: turning left')
+
+        elif front_middle < self.obstacle_threshold:
+            cmd.linear.x = 0.0
+            cmd.angular.z = -self.turn_speed
+            self.get_logger().info('Obstacle in front: turning right')
 
         else:
             cmd.linear.x = self.forward_speed
@@ -182,12 +185,14 @@ class RobotinoObstacleAvoidance(Node):
 
 
 def main(args=None):
+
     rclpy.init(args=args)
 
     node = RobotinoObstacleAvoidance()
 
     try:
         rclpy.spin(node)
+
     except KeyboardInterrupt:
         stop_msg = Twist()
         node.velocity_publisher.publish(stop_msg)
