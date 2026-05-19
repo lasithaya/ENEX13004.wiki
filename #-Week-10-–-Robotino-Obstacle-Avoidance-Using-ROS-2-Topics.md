@@ -344,7 +344,7 @@ Run:
 ```bash
 cd ~/ros2_ws
 source install/setup.bash
-ros2 run robotino_distance_sensor_array_publisher distance_sensor_array_publisher
+ros2 run robotino_distance_array distance_sensor_array_publisher
 ```
 
 Keep this terminal running.
@@ -360,7 +360,7 @@ Run:
 ```bash
 cd ~/ros2_ws
 source install/setup.bash
-ros2 run robotino_motion_control robotino_motion_control
+ros2 run robotino_drive robotino_drive_node
 ```
 
 Keep this terminal running.
