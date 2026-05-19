@@ -123,7 +123,7 @@ class RobotinoObstacleAvoidance(Node):
             Float32MultiArray,
             '/robotino/distance_sensor_array',
             self.distance_callback,
-            10
+            1
         )
 
         self.velocity_publisher = self.create_publisher(
