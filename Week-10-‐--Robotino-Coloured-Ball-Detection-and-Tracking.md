@@ -94,6 +94,31 @@ Red     Orange    Yellow    Green     Cyan      Blue     Red
 ```
 
 ---
+# Install Required Packages
+
+```bash
+sudo apt update
+
+sudo apt install -y python3-opencv
+
+sudo apt install -y ros-jazzy-cv-bridge
+
+sudo apt install -y ros-jazzy-image-transport
+
+sudo apt install -y ros-jazzy-vision-opencv
+
+sudo apt install -y ros-jazzy-geometry-msgs
+
+sudo apt install -y ros-jazzy-sensor-msgs
+
+pip install numpy
+```
+
+
+
+
+
+
 
 # Step 1 – Create the ROS 2 Package
 
