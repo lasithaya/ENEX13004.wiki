@@ -117,13 +117,9 @@ class RobotinoDriveNode(Node):
             1
         )
 
-        # Previous absolute velocity command
         self.previous_command = (0.0, 0.0, 0.0)
 
-        # Last received /cmd_vel time
         self.last_cmd_vel_time = time.time()
-
-        # Stop sending if no cmd_vel received
         self.cmd_vel_timeout = 1.0
 
         self.timer = self.create_timer(
@@ -133,23 +129,25 @@ class RobotinoDriveNode(Node):
 
         self.active = False
 
-        self.get_logger().info(
-            'Robotino Drive Node Started'
-        )
+        self.get_logger().info('Robotino Drive Node Started')
 
     def cmd_vel_callback(self, msg):
 
         self.last_cmd_vel_time = time.time()
-
         self.active = True
 
         vx = round(msg.linear.x, 2)
         vy = round(msg.linear.y, 2)
         omega = round(msg.angular.z, 2)
 
+        # If forward velocity is zero, send stop command
+        if vx == 0.0:
+            self.send_stop_command()
+            self.previous_command = (0.0, 0.0, 0.0)
+            return
+
         current_command = (vx, vy, omega)
 
-        # Calculate incremental velocity
         inc_vx = round(
             current_command[0] - self.previous_command[0],
             2
@@ -165,7 +163,6 @@ class RobotinoDriveNode(Node):
             2
         )
 
-        # Send only incremental value
         self.send_command(
             inc_vx,
             inc_vy,
@@ -178,7 +175,6 @@ class RobotinoDriveNode(Node):
 
         current_time = time.time()
 
-        # Stop sending completely if timeout
         if (
             self.active and
             (current_time - self.last_cmd_vel_time)
@@ -186,18 +182,13 @@ class RobotinoDriveNode(Node):
         ):
 
             self.get_logger().warn(
-                'No /cmd_vel received. '
-                'Stopping command transmission.'
+                'No /cmd_vel received. Sending stop command.'
             )
+
+            self.send_stop_command()
 
             self.active = False
-
-            # Reset previous command
-            self.previous_command = (
-                0.0,
-                0.0,
-                0.0
-            )
+            self.previous_command = (0.0, 0.0, 0.0)
 
     def send_command(self, vx, vy, omega):
 
@@ -211,37 +202,51 @@ class RobotinoDriveNode(Node):
         )
 
         try:
-
             response = requests.get(
                 url,
                 timeout=0.3
             )
 
             self.get_logger().info(
-                f'Sent increment '
-                f'vx={vx}, '
+                f'Sent increment vx={vx}, '
                 f'vy={vy}, '
                 f'omega={omega}, '
                 f'Status={response.status_code}'
             )
 
         except Exception as e:
-
             self.get_logger().error(
                 f'HTTP Request Failed: {e}'
             )
 
+    def send_stop_command(self):
+
+        stop_url = (
+            'http://172.26.1.1/fcgi-bin/'
+            '?{%22TYPE%22:%22stop%22}'
+        )
+
+        try:
+            response = requests.get(
+                stop_url,
+                timeout=0.3
+            )
+
+            self.get_logger().info(
+                f'Sent Robotino STOP command. '
+                f'Status={response.status_code}'
+            )
+
+        except Exception as e:
+            self.get_logger().error(
+                f'STOP Request Failed: {e}'
+            )
+
     def stop_robot(self):
 
-        self.send_command(
-            0.0,
-            0.0,
-            0.0
-        )
+        self.send_stop_command()
 
-        self.get_logger().info(
-            'Stopping Robotino...'
-        )
+        self.get_logger().info('Stopping Robotino...')
 
 
 def main(args=None):
@@ -251,11 +256,9 @@ def main(args=None):
     node = RobotinoDriveNode()
 
     try:
-
         rclpy.spin(node)
 
     except KeyboardInterrupt:
-
         node.stop_robot()
 
     node.destroy_node()
