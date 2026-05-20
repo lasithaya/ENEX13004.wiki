@@ -132,21 +132,13 @@ class MyCobotXYZMove(Node):
         home_coords = self.mc.get_coords()
         self.get_logger().info(f'Home position coordinates: {home_coords}')
 
-        # Move to first XYZ position
+        # Move to the firstd XYZ position
         self.get_logger().info('Moving to first XYZ position...')
-        self.mc.send_coords([187.8, 42.1, 183.3, -159.6], 80, 0)
-        time.sleep(4)
-
-        coords_1 = self.mc.get_coords()
-        self.get_logger().info(f'Coordinates after first move: {coords_1}')
-
-        # Move to second XYZ position
-        self.get_logger().info('Moving to second XYZ position...')
         self.mc.send_coords([200, -120, 300, 180, 0, 0], 40, 0)
         time.sleep(4)
 
         coords_2 = self.mc.get_coords()
-        self.get_logger().info(f'Coordinates after second move: {coords_2}')
+        self.get_logger().info(f'Coordinates after first move: {coords_2}')
 
         # Change only the z coordinate
         self.get_logger().info('Changing only the z coordinate...')
